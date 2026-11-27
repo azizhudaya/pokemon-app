@@ -1,5 +1,7 @@
 import type { PokemonType } from "./pokemon";
 
+export type GameMode = "champions" | "sv";
+
 export type Nature =
   | "Adamant"
   | "Modest"
@@ -43,11 +45,16 @@ export interface TeamSlot {
   evPresetId: EVPresetId;
   evs: EVSpread;
   level: number;
+  megaEvolved?: boolean;
 }
 
 export interface TeamTemplate {
   id: string;
   name: string;
-  description: string;
+  description?: string;
+  archetype?: string;
+  gameMode?: GameMode;
+  sourceUrl?: string;
+  strategyNote?: string;
   slots: TeamSlot[];
 }

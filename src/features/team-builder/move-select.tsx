@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
-import { TerminalSelect } from "@/components/ui/select";
+import { useEffect, useMemo } from "react";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { humanizeSlug } from "@/lib/pokeapi/display";
 import type { MoveRef } from "@/types/pokemon";
 
@@ -13,10 +13,6 @@ interface MoveSelectProps {
   onChange: (move: string | null) => void;
 }
 
-/**
- * Strictly filter to the Pokémon's legal movepool (F-TB-02 acceptance criterion).
- * Hide moves that are already picked in the other 3 slots so users can't dupe.
- */
 export function MoveSelect({
   slotIndex,
   value,
@@ -29,21 +25,37 @@ export function MoveSelect({
     [selectedOtherMoves],
   );
 
+  const available = useMemo(
+    () => legalMoves.filter((m) => !taken.has(m.name)),
+    [legalMoves, taken],
+  );
+
+  useEffect(() => {
+    if (available.length === 1 && !value) {
+      onChange(available[0].name);
+    }
+  // stable ref: only re-run when the pool size or current value changes
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [available.length, value]);
+
   const options = useMemo(() => {
     const sorted = [...legalMoves].sort((a, b) => a.name.localeCompare(b.name));
-    return sorted.map((move) => ({
-      value: move.name,
-      label: humanizeSlug(move.name).toUpperCase(),
-      disabled: taken.has(move.name) && move.name !== value,
-    }));
+    return [
+      { value: "", label: "— Empty —" },
+      ...sorted.map((move) => ({
+        value: move.name,
+        label: humanizeSlug(move.name),
+        disabled: taken.has(move.name) && move.name !== value,
+      })),
+    ];
   }, [legalMoves, taken, value]);
 
   return (
-    <TerminalSelect
+    <SearchableSelect
       label={`MOVE ${slotIndex + 1}`}
       value={value ?? ""}
+      options={options}
       onChange={(next) => onChange(next || null)}
-      options={[{ value: "", label: "— EMPTY —" }, ...options]}
       disabled={legalMoves.length === 0}
     />
   );

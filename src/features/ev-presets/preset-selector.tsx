@@ -5,12 +5,14 @@ import { useTeamStore, useRosterSlot } from "@/store/team-store";
 import { useSpecies } from "@/features/pokemon-data/hooks";
 import { computeFinalStats } from "@/lib/stat-calc";
 import { EV_PRESETS } from "./presets";
+import type { BaseStats } from "@/types/pokemon";
 
 interface PresetSelectorProps {
   slotIndex: number;
+  baseStats: BaseStats;
 }
 
-export function PresetSelector({ slotIndex }: PresetSelectorProps) {
+export function PresetSelector({ slotIndex, baseStats }: PresetSelectorProps) {
   const slot = useRosterSlot(slotIndex);
   const setEVPreset = useTeamStore((state) => state.setEVPreset);
   const speciesQuery = useSpecies(slot.speciesId);
@@ -18,8 +20,8 @@ export function PresetSelector({ slotIndex }: PresetSelectorProps) {
 
   const finalStats = useMemo(() => {
     if (!species) return null;
-    return computeFinalStats(species.baseStats, slot.evs, slot.nature, slot.level);
-  }, [species, slot.evs, slot.nature, slot.level]);
+    return computeFinalStats(baseStats, slot.evs, slot.nature, slot.level);
+  }, [baseStats, slot.evs, slot.nature, slot.level, species]);
 
   if (!species) return null;
 
@@ -59,25 +61,35 @@ export function PresetSelector({ slotIndex }: PresetSelectorProps) {
           );
         })}
       </div>
-      {finalStats ? (
-        <div className="mono text-[12px] text-fg-dim grid grid-cols-3 gap-x-3 gap-y-0.5 pt-1 border-t border-hairline">
-          <StatLine label="HP" value={finalStats.hp} />
-          <StatLine label="ATK" value={finalStats.attack} />
-          <StatLine label="DEF" value={finalStats.defense} />
-          <StatLine label="SPA" value={finalStats.specialAttack} />
-          <StatLine label="SPD" value={finalStats.specialDefense} />
-          <StatLine label="SPE" value={finalStats.speed} />
+      <div className="mono text-[12px] text-fg-dim grid grid-cols-3 gap-x-3 gap-y-0.5 pt-1 border-t border-hairline">
+        <div className="col-span-3 flex items-center justify-between mb-0.5">
+          <span className="label-strong text-fg-muted">BASE</span>
+          {finalStats ? <span className="label-strong text-fg-muted">FINAL</span> : null}
         </div>
-      ) : null}
+        <BaseRow label="HP"  base={baseStats.hp}            final={finalStats?.hp} />
+        <BaseRow label="ATK" base={baseStats.attack}        final={finalStats?.attack} />
+        <BaseRow label="DEF" base={baseStats.defense}       final={finalStats?.defense} />
+        <BaseRow label="SPA" base={baseStats.specialAttack} final={finalStats?.specialAttack} />
+        <BaseRow label="SPD" base={baseStats.specialDefense}final={finalStats?.specialDefense} />
+        <BaseRow label="SPE" base={baseStats.speed}         final={finalStats?.speed} />
+      </div>
     </div>
   );
 }
 
-function StatLine({ label, value }: { label: string; value: number }) {
+function BaseRow({ label, base, final }: { label: string; base: number; final?: number }) {
   return (
-    <div className="flex items-center justify-between">
-      <span className="text-fg-muted">{label}</span>
-      <span className="text-fg tabular-nums">{value}</span>
+    <div className="flex items-center justify-between col-span-3">
+      <span className="text-fg-muted w-8">{label}</span>
+      <span className="text-fg-dim tabular-nums w-8 text-right">{base}</span>
+      {final !== undefined ? (
+        <>
+          <span className="text-fg-muted px-1">→</span>
+          <span className="text-fg tabular-nums w-8 text-right">{final}</span>
+        </>
+      ) : (
+        <span className="w-16" />
+      )}
     </div>
   );
 }

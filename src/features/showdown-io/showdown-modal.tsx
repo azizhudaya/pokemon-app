@@ -50,8 +50,6 @@ export function ShowdownModal({ open, onClose }: ShowdownModalProps) {
     return () => window.removeEventListener("keydown", handler);
   }, [open, onClose]);
 
-  // Reset the modal's transient state when it closes. This is the idiomatic
-  // "reset state on prop change" pattern — cheaper than an effect cascade.
   const [trackedOpen, setTrackedOpen] = useState(open);
   if (trackedOpen !== open) {
     setTrackedOpen(open);

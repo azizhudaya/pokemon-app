@@ -1,0 +1,9 @@
+node_modules
+.next
+out
+.git
+coverage
+*.tsbuildinfo
+.env*
+documents
+docs

@@ -1,6 +1,7 @@
 "use client";
 
-import { TerminalSelect } from "@/components/ui/select";
+import { useEffect, useMemo } from "react";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import type { PokemonAbility } from "@/types/pokemon";
 
 interface AbilitySelectProps {
@@ -10,20 +11,26 @@ interface AbilitySelectProps {
 }
 
 export function AbilitySelect({ value, abilities, onChange }: AbilitySelectProps) {
-  // F-TB-02 edge case: when only one ability exists, we still render the select
-  // (for accessibility / label consistency) but it is effectively fixed.
+  useEffect(() => {
+    if (abilities.length === 1 && !value) {
+      onChange(abilities[0].name);
+    }
+  }, [abilities, value, onChange]);
+
+  const options = useMemo(() => [
+    { value: "", label: "— Select —" },
+    ...abilities.map((ability) => ({
+      value: ability.name,
+      label: `${ability.displayName}${ability.isHidden ? " (H)" : ""}`,
+    })),
+  ], [abilities]);
+
   return (
-    <TerminalSelect
+    <SearchableSelect
       label="ABILITY"
       value={value ?? ""}
+      options={options}
       onChange={(next) => onChange(next || null)}
-      options={[
-        { value: "", label: "— SELECT —" },
-        ...abilities.map((ability) => ({
-          value: ability.name,
-          label: `${ability.displayName}${ability.isHidden ? " (H)" : ""}`.toUpperCase(),
-        })),
-      ]}
       disabled={abilities.length === 0}
     />
   );

@@ -1,0 +1,38 @@
+# vgc-web: the VGC Analyzer static site, served at app.afhs.my.id/vgc/.
+#
+# Deploy dir on the VPS: /srv/vgc. The image is built off-host (never on the
+# VPS) and loaded with `docker load`; see deploy/README.md.
+#
+# Platform rules (registry: afh-infra/docs/NETWORKS.md):
+#   - `edge` is owned by afh-infra; declared external, never created here.
+#   - container_name is unique across the host and registered in afh-infra.
+#   - No host ports and no `data` network: this container never talks to Postgres.
+
+networks:
+  edge:
+    external: true
+
+services:
+  vgc-web:
+    image: ghcr.io/azizhudaya/vgc-web:${GIT_SHA:-local}
+    container_name: vgc-web
+    restart: unless-stopped
+    networks: [edge]
+    mem_limit: 48m
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs:
+      - /tmp
+    pids_limit: 50
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
