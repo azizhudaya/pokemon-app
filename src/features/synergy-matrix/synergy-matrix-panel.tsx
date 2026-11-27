@@ -14,24 +14,22 @@ export function SynergyMatrixPanel({ analytics }: SynergyMatrixPanelProps) {
 
   return (
     <Panel
-      label="TYPE SYNERGY MATRIX"
-      meta={`${filledSlotCount} ACTIVE`}
+      label="Type matchups"
+      meta={filledSlotCount > 0 ? `How your ${filledSlotCount} Pokémon take each attack` : undefined}
       bodyClassName="overflow-x-auto"
     >
       {filledSlotCount === 0 ? (
-        <EmptyState />
+        <p className="px-5 pb-5 text-sm text-fg-muted">Add a Pokémon to see how it takes each attacking type.</p>
       ) : (
-        <table className="w-full border-collapse mono text-[12px] min-w-[640px]">
+        <table className="w-full min-w-[440px] border-collapse text-sm">
           <thead>
-            <tr>
-              <th className="text-left p-2 border-b border-hairline label sticky left-0 bg-panel z-10">
-                ATTACK
-              </th>
-              <th className="p-2 border-b border-hairline label">IMM</th>
-              <th className="p-2 border-b border-hairline label">RESIST</th>
-              <th className="p-2 border-b border-hairline label">NEUTRAL</th>
-              <th className="p-2 border-b border-hairline label text-warn">WEAK</th>
-              <th className="p-2 border-b border-hairline label text-alert">4×</th>
+            <tr className="text-caption text-fg-muted">
+              <th scope="col" className="sticky left-0 z-10 bg-panel py-2 pl-5 pr-2 text-left font-medium">Attack</th>
+              <th scope="col" className="px-2 py-2 text-right font-medium">Immune</th>
+              <th scope="col" className="px-2 py-2 text-right font-medium">Resist</th>
+              <th scope="col" className="px-2 py-2 text-right font-medium">Neutral</th>
+              <th scope="col" className="px-2 py-2 text-right font-medium">Weak</th>
+              <th scope="col" className="py-2 pl-2 pr-5 text-right font-medium">4×</th>
             </tr>
           </thead>
           <tbody>
@@ -42,16 +40,6 @@ export function SynergyMatrixPanel({ analytics }: SynergyMatrixPanelProps) {
         </table>
       )}
     </Panel>
-  );
-}
-
-function EmptyState() {
-  return (
-    <div className="p-6 text-center">
-      <div className="label text-fg-muted cursor-blink">
-        NO POKÉMON · ADD ONE TO BEGIN ANALYSIS
-      </div>
-    </div>
   );
 }
 
@@ -67,25 +55,15 @@ function MatrixRow({
   const hasDoubleWeak = column.doubleWeakCount > 0;
 
   return (
-    <tr
-      className={`border-b border-hairline transition-colors ${
-        isMajorWeak ? "bg-alert/5" : ""
-      }`}
-    >
-      <td className="p-2 sticky left-0 bg-panel z-10">
-        <TypeBadge type={column.attackingType} size="xs" />
-      </td>
-      <Cell value={column.immuneCount} tone="info" />
-      <Cell value={column.resistCount} tone="accent" />
+    <tr className={`border-t border-hairline ${isMajorWeak ? "bg-alert/5" : ""}`}>
+      <th scope="row" className={`sticky left-0 z-10 py-1.5 pl-5 pr-2 text-left font-normal ${isMajorWeak ? "bg-[color-mix(in_srgb,var(--alert)_5%,white)]" : "bg-panel"}`}>
+        <TypeBadge type={column.attackingType} size="xs" variant="outline" />
+      </th>
+      <Cell value={column.immuneCount} tone="good" />
+      <Cell value={column.resistCount} tone="good" />
       <Cell value={neutral} tone="neutral" />
-      <Cell
-        value={column.weakCount}
-        tone={isMajorWeak ? "alert" : column.weakCount > 0 ? "warn" : "neutral"}
-      />
-      <Cell
-        value={column.doubleWeakCount}
-        tone={hasDoubleWeak ? "alert" : "neutral"}
-      />
+      <Cell value={column.weakCount} tone={isMajorWeak ? "bad" : column.weakCount > 0 ? "warn" : "neutral"} />
+      <Cell value={column.doubleWeakCount} tone={hasDoubleWeak ? "bad" : "neutral"} last />
     </tr>
   );
 }
@@ -93,30 +71,25 @@ function MatrixRow({
 function Cell({
   value,
   tone,
+  last,
 }: {
   value: number;
-  tone: "accent" | "warn" | "alert" | "info" | "neutral";
+  tone: "good" | "warn" | "bad" | "neutral";
+  last?: boolean;
 }) {
   const color =
-    tone === "accent"
-      ? "var(--term-accent)"
-      : tone === "warn"
-        ? "var(--term-warn)"
-        : tone === "alert"
-          ? "var(--term-alert)"
-          : tone === "info"
-            ? "var(--term-info)"
-            : "var(--term-fg-muted)";
+    value === 0
+      ? "text-hairline-strong"
+      : tone === "good"
+        ? "text-accent font-medium"
+        : tone === "warn"
+          ? "text-warn font-medium"
+          : tone === "bad"
+            ? "text-alert font-semibold"
+            : "text-fg-dim";
   return (
-    <td className="p-2 text-center tabular-nums">
-      <span
-        style={{
-          color: value > 0 ? color : "var(--term-fg-muted)",
-          fontWeight: value > 0 ? 600 : 400,
-        }}
-      >
-        {String(value).padStart(2, "0")}
-      </span>
+    <td className={`mono py-1.5 text-right ${last ? "pl-2 pr-5" : "px-2"} ${color}`}>
+      {value === 0 ? "–" : value}
     </td>
   );
 }

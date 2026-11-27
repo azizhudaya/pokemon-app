@@ -10,6 +10,7 @@ import {
 import { useDebouncedValue } from "@/components/ui/hooks/use-debounced-value";
 import { substringMatch } from "@/lib/search/substring-match";
 import { HighlightedText } from "./highlighted-text";
+import { ChevronDown, X } from "lucide-react";
 
 export interface SearchableSelectOption {
   value: string;
@@ -26,6 +27,8 @@ interface Props {
   placeholder?: string;
   emptyMessage?: string;
   disabled?: boolean;
+  /** Shown inside the field before the text, e.g. a type icon. */
+  leading?: React.ReactNode;
 }
 
 export function SearchableSelect({
@@ -33,9 +36,10 @@ export function SearchableSelect({
   value,
   options,
   onChange,
-  placeholder = "— SEARCH —",
-  emptyMessage = "NO RESULTS",
+  placeholder = "Search",
+  emptyMessage = "No matches",
   disabled = false,
+  leading,
 }: Props) {
   const id = useId();
   const listboxId = useId();
@@ -90,12 +94,13 @@ export function SearchableSelect({
   };
 
   return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="label-strong">
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="label">
         {label}
       </label>
       <div className="relative">
-        <div className={`flex items-center border bg-void transition-colors ${open ? "border-accent/60" : "border-hairline"}`}>
+        <div className="field flex items-center gap-1 p-0">
+          {leading && !open ? <span className="flex shrink-0 pl-2.5">{leading}</span> : null}
           <input
             ref={inputRef}
             id={id}
@@ -119,7 +124,7 @@ export function SearchableSelect({
             onBlur={() => window.setTimeout(() => setOpen(false), 120)}
             onKeyDown={handleKey}
             placeholder={placeholder}
-            className="mono w-full bg-transparent px-3 py-2 text-sm uppercase tracking-wider text-fg outline-none placeholder:text-fg-muted disabled:text-fg-muted disabled:cursor-not-allowed"
+            className="w-full bg-transparent px-3 py-2 text-sm text-fg outline-none placeholder:text-fg-muted disabled:text-fg-muted disabled:cursor-not-allowed"
           />
           {value ? (
             <button
@@ -127,13 +132,13 @@ export function SearchableSelect({
               tabIndex={-1}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => { onChange(""); setRawQuery(""); }}
-              className="label px-2 text-fg-muted hover:text-alert transition-colors shrink-0"
-              aria-label="Clear selection"
+              className="mr-1.5 flex size-6 shrink-0 items-center justify-center rounded-full text-fg-muted transition-colors hover:bg-hairline hover:text-fg"
+              aria-label={`Clear ${label}`}
             >
-              ×
+              <X size={14} strokeWidth={2} aria-hidden />
             </button>
           ) : (
-            <span className="label mono pointer-events-none px-3 text-fg-muted" aria-hidden>▾</span>
+            <ChevronDown size={16} strokeWidth={1.75} className="pointer-events-none mr-2.5 shrink-0 text-fg-muted" aria-hidden />
           )}
         </div>
 
@@ -141,10 +146,10 @@ export function SearchableSelect({
           <ul
             id={listboxId}
             role="listbox"
-            className="absolute z-20 top-full left-0 right-0 mt-1 max-h-60 overflow-auto bg-panel-elev border border-hairline-strong animate-slide-up"
+            className="absolute z-20 top-full left-0 right-0 mt-1.5 max-h-60 overflow-auto rounded-xl border border-hairline bg-panel p-1 shadow-[0_12px_32px_rgba(0,0,0,0.08)] animate-slide-up"
           >
             {filteredOptions.length === 0 ? (
-              <li className="mono text-sm px-3 py-2 text-fg-muted">{emptyMessage}</li>
+              <li className="px-3 py-2 text-sm text-fg-muted">{emptyMessage}</li>
             ) : (
               filteredOptions.map((opt, i) => {
                 const matchResult = substringMatch(opt.label, debouncedQuery);
@@ -159,13 +164,13 @@ export function SearchableSelect({
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => !opt.disabled && handleSelect(opt.value)}
                     onMouseEnter={() => setHighlightedIndex(i)}
-                    className={`mono text-sm px-3 py-1.5 cursor-pointer uppercase tracking-wider ${
+                    className={`rounded-lg px-2.5 py-1.5 text-sm cursor-pointer ${
                       opt.disabled
                         ? "text-fg-muted cursor-not-allowed"
                         : isHighlighted
-                        ? "bg-hairline text-accent"
+                        ? "bg-void text-fg"
                         : opt.value === value
-                        ? "text-accent"
+                        ? "font-medium text-accent"
                         : "text-fg-dim"
                     }`}
                   >

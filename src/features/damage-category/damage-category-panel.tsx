@@ -43,14 +43,14 @@ export function DamageCategoryPanel({ analytics }: DamageCategoryPanelProps) {
                 className="h-full"
                 style={{
                   width: `${physicalPct}%`,
-                  background: "var(--term-accent)",
+                  background: "var(--fill)",
                 }}
               />
               <div
                 className="h-full"
                 style={{
                   width: `${specialPct}%`,
-                  background: "var(--term-info)",
+                  background: "var(--info)",
                 }}
               />
             </div>
@@ -82,10 +82,10 @@ function Tile({
 }) {
   const color =
     tone === "alert"
-      ? "var(--term-alert)"
+      ? "var(--alert)"
       : tone === "info"
-        ? "var(--term-info)"
-        : "var(--term-accent)";
+        ? "var(--info)"
+        : "var(--fill)";
   return (
     <div className="border border-hairline bg-void p-3 flex flex-col gap-1">
       <span className="label">{label}</span>

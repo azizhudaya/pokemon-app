@@ -4,11 +4,11 @@ interface MoveBadgeProps {
   badge: MoveBadgeInfo;
 }
 
-const TONE_BY_KIND: Record<MoveBadgeInfo["kind"], { color: string; bg: string }> = {
-  "priority-plus": { color: "var(--term-accent)", bg: "rgba(124, 255, 178, 0.12)" },
-  "priority-minus": { color: "var(--term-alert)", bg: "rgba(255, 90, 107, 0.12)" },
-  prankster: { color: "var(--term-info)", bg: "rgba(107, 183, 255, 0.12)" },
-  "speed-control": { color: "var(--term-warn)", bg: "rgba(255, 181, 71, 0.12)" },
+const TONE_BY_KIND: Record<MoveBadgeInfo["kind"], string> = {
+  "priority-plus": "var(--accent)",
+  "priority-minus": "var(--alert)",
+  prankster: "var(--info)",
+  "speed-control": "var(--warn)",
 };
 
 export function MoveBadge({ badge }: MoveBadgeProps) {
@@ -17,13 +17,8 @@ export function MoveBadge({ badge }: MoveBadgeProps) {
     <span
       title={badge.description}
       aria-label={badge.description}
-      className="mono text-[11px] tracking-wider px-1.5 py-0.5 border"
-      style={{
-        color: tone.color,
-        background: tone.bg,
-        borderColor: tone.color,
-        borderRadius: 2,
-      }}
+      className="mono shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium"
+      style={{ color: tone, background: `color-mix(in srgb, ${tone} 12%, white)` }}
     >
       {badge.label}
     </span>

@@ -38,14 +38,14 @@ export function ItemSelect({ value, speciesId, onChange }: ItemSelectProps) {
       return true;
     });
     return [
-      { value: "", label: "— None —" },
+      { value: "", label: "No item" },
       ...toOptions(deduped),
     ];
   }, [gameMode, speciesId]);
 
   return (
     <SearchableSelect
-      label="ITEM"
+      label="Item"
       value={value ?? ""}
       options={options}
       onChange={(next) => onChange(next || null)}

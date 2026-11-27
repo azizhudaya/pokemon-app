@@ -9,6 +9,7 @@ import { ItemSelect } from "./item-select";
 import { TeraTypeSelect } from "./tera-type-select";
 import { MoveSelect } from "./move-select";
 import { TypeBadge } from "@/components/ui/type-badge";
+import { typeColorVar } from "@/components/ui/type-icon";
 import { MoveSummary } from "./move-summary";
 import { PresetSelector } from "@/features/ev-presets/preset-selector";
 import { isCompatible } from "@/lib/game-mode/mega-evolution-map";
@@ -19,6 +20,22 @@ interface RosterSlotProps {
   index: number;
 }
 
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="border-t border-hairline px-5 pt-4 pb-5">
+      <h3 className="mb-3 text-caption font-semibold text-fg">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+function prettyName(slug: string): string {
+  return slug
+    .split("-")
+    .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : part))
+    .join(" ");
+}
+
 export function RosterSlot({ index }: RosterSlotProps) {
   const slot = useRosterSlot(index);
   const setSpecies = useTeamStore((state) => state.setSpecies);
@@ -27,7 +44,6 @@ export function RosterSlot({ index }: RosterSlotProps) {
   const setTeraType = useTeamStore((state) => state.setTeraType);
   const setMegaEvolved = useTeamStore((state) => state.setMegaEvolved);
   const setMove = useTeamStore((state) => state.setMove);
-  const clearSlot = useTeamStore((state) => state.clearSlot);
 
   const gameMode = useGameMode();
   const speciesQuery = useSpecies(slot.speciesId);
@@ -44,98 +60,71 @@ export function RosterSlot({ index }: RosterSlotProps) {
       ? getMegaForm(slot.speciesId, slot.item)
       : undefined;
 
-  const effectiveTypes = slot.megaEvolved && megaForm
+  const isMega = Boolean(slot.megaEvolved && megaForm);
+  const effectiveTypes = isMega && megaForm
     ? megaForm.types.filter((t): t is PokemonType => t !== undefined)
     : species?.types ?? [];
 
+  const primaryType = effectiveTypes[0];
+  const spriteBackdrop = primaryType
+    ? `color-mix(in srgb, ${typeColorVar(primaryType)} 14%, white)`
+    : "var(--surface-sunk)";
+
   return (
     <article className="panel" aria-label={`Team slot ${index + 1}`}>
-      <header className="panel-header">
-        <span className="label-strong">
-          SLOT {String(index + 1).padStart(2, "0")}
-          {slot.megaEvolved && megaForm ? (
-            <span className="text-accent"> · MEGA</span>
-          ) : null}
-        </span>
-        <div className="flex items-center gap-3">
-          {species ? (
-            <span className="label mono text-fg-muted">
-              #{String(species.id).padStart(4, "0")}
-            </span>
-          ) : null}
-          {slot.speciesId !== null ? (
-            <button
-              type="button"
-              onClick={() => clearSlot(index)}
-              className="label text-fg-muted hover:text-alert transition-colors"
-              aria-label={`Clear slot ${index + 1}`}
-            >
-              ×
-            </button>
-          ) : null}
-        </div>
-      </header>
-
-      <div className="flex flex-col">
-        {/* ── Pokemon identity ─────────────────────────────────────── */}
-        <div className="p-4 flex gap-4 items-start">
-          <div className="w-20 h-20 shrink-0 bg-void border border-hairline flex items-center justify-center overflow-hidden">
-            {species?.spriteUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={species.spriteUrl}
-                alt={`${species.displayName} sprite`}
-                width={80}
-                height={80}
-                loading="lazy"
-                className="w-full h-full object-contain"
-              />
-            ) : (
-              <span className="label text-fg-muted">EMPTY</span>
-            )}
-          </div>
-          <div className="flex-1 min-w-0 flex flex-col gap-2">
-            <PokemonPicker
-              value={
-                slot.speciesId !== null && slot.speciesName !== null
-                  ? { id: slot.speciesId, name: slot.speciesName }
-                  : null
-              }
-              onSelect={(payload) => setSpecies(index, payload)}
+      {/* Identity: the name is the title, and also the search field. */}
+      <div className="flex items-start gap-4 p-5">
+        <div
+          className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl"
+          style={{ background: spriteBackdrop }}
+        >
+          {species?.spriteUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={species.spriteUrl}
+              alt=""
+              width={80}
+              height={80}
+              loading="lazy"
+              className="size-full object-contain"
             />
-            {species ? (
-              <div className="flex items-center gap-3 flex-wrap">
-                <span className="mono text-sm tracking-wider text-fg">
-                  {slot.megaEvolved && megaForm
-                    ? `MEGA ${species.displayName.toUpperCase()}`
-                    : species.displayName.toUpperCase()}
-                </span>
-                <div className="flex items-center gap-1">
-                  {effectiveTypes.map((type) => (
-                    <TypeBadge key={type} type={type} size="xs" />
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <div className="label text-fg-muted">NO SELECTION</div>
-            )}
-          </div>
+          ) : (
+            <span className="mono text-caption text-fg-muted">{index + 1}</span>
+          )}
         </div>
-
-        {speciesQuery.isLoading && slot.speciesId !== null ? (
-          <div className="px-4 pb-4 label text-fg-muted">LOADING SPECIES DATA...</div>
-        ) : null}
-        {speciesQuery.isError ? (
-          <div className="px-4 pb-4 label text-alert">ERROR LOADING SPECIES</div>
-        ) : null}
-
-        {species ? (
-          <>
-            {/* ── Config section ───────────────────────────────────── */}
-            <div className="border-t border-hairline px-4 py-2 flex items-center gap-2 bg-void/20">
-              <span className="label text-fg-muted">CONFIG</span>
+        <div className="flex min-w-0 flex-1 flex-col gap-2 pt-0.5">
+          <PokemonPicker
+            value={
+              slot.speciesId !== null && slot.speciesName !== null
+                ? { id: slot.speciesId, name: slot.speciesName }
+                : null
+            }
+            onSelect={(payload) => setSpecies(index, payload)}
+          />
+          {species ? (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {effectiveTypes.map((type) => (
+                <TypeBadge key={type} type={type} size="sm" />
+              ))}
+              {isMega ? (
+                <span className="ml-1 text-caption font-medium text-accent">Mega form</span>
+              ) : null}
+              <span className="mono ml-auto text-caption text-fg-muted">#{species.id}</span>
             </div>
-            <div className="p-4 pt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          ) : speciesQuery.isLoading && slot.speciesId !== null ? (
+            <p className="text-caption text-fg-muted">Loading…</p>
+          ) : speciesQuery.isError ? (
+            <p className="text-caption text-alert">Couldn&apos;t load this Pokémon. Check your connection and pick it again.</p>
+          ) : (
+            <p className="text-caption text-fg-muted">Slot {index + 1} is empty</p>
+          )}
+        </div>
+      </div>
+
+      {species ? (
+        <>
+          <Section title="Build">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <AbilitySelect
                 value={slot.ability}
                 abilities={species.abilities}
@@ -151,34 +140,28 @@ export function RosterSlot({ index }: RosterSlotProps) {
                 onChange={(next) => setTeraType(index, next)}
               />
               {canMegaEvolve ? (
-                <div className="flex flex-col gap-1">
-                  <span className="label-strong">MEGA EVOLVE</span>
+                <div className="flex flex-col gap-1.5">
+                  <span className="label">Mega Evolution</span>
                   <button
                     type="button"
                     onClick={() => setMegaEvolved(index, !slot.megaEvolved)}
                     aria-pressed={slot.megaEvolved ?? false}
-                    className={`label px-3 py-2 border transition-colors text-left ${
-                      slot.megaEvolved
-                        ? "border-accent/60 bg-accent/10 text-accent"
-                        : "border-hairline text-fg-dim hover:text-fg hover:border-hairline-strong"
-                    }`}
+                    className={`btn justify-start rounded-xl py-2 ${slot.megaEvolved ? "btn-primary" : ""}`}
                   >
-                    {slot.megaEvolved ? "◉ MEGA EVOLVED" : "○ BASE FORM"}
+                    {slot.megaEvolved ? "Mega evolved" : "Use base form"}
                   </button>
                   {megaForm ? (
-                    <span className="label text-fg-muted">
-                      {megaForm.ability.toUpperCase().replace(/-/g, " ")}
+                    <span className="text-caption text-fg-muted">
+                      Ability becomes {prettyName(megaForm.ability)}
                     </span>
                   ) : null}
                 </div>
               ) : null}
             </div>
+          </Section>
 
-            {/* ── Moveset section ──────────────────────────────────── */}
-            <div className="border-t border-hairline px-4 py-2 flex items-center gap-2 bg-void/20">
-              <span className="label text-fg-muted">MOVESET</span>
-            </div>
-            <div className="p-4 pt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Section title="Moves">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {slot.moves.map((move, moveIndex) => (
                 <MoveSelect
                   key={moveIndex}
@@ -190,21 +173,19 @@ export function RosterSlot({ index }: RosterSlotProps) {
                 />
               ))}
             </div>
+          </Section>
 
-            {/* ── Move summary + EV presets ────────────────────────── */}
-            <div className="border-t border-hairline px-4 py-2 flex items-center gap-2 bg-void/20">
-              <span className="label text-fg-muted">COVERAGE & EVS</span>
-            </div>
-            <div className="p-4 pt-3 flex flex-col gap-4">
+          <Section title="Coverage and EVs">
+            <div className="flex flex-col gap-5">
               <MoveSummary moves={slot.moves} ability={slot.ability} />
               <PresetSelector
                 slotIndex={index}
-                baseStats={slot.megaEvolved && megaForm ? megaForm.baseStats : species.baseStats}
+                baseStats={isMega && megaForm ? megaForm.baseStats : species.baseStats}
               />
             </div>
-          </>
-        ) : null}
-      </div>
+          </Section>
+        </>
+      ) : null}
     </article>
   );
 }

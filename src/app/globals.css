@@ -1,71 +1,87 @@
 @import "tailwindcss";
 
 /* ===================================================================
-   Esports Terminal — design tokens
+   VGC Analyzer — editorial light theme
+   Ported from the author's site (azizhudaya.my.id, "Editorial Split"):
+   quiet neutrals, one green, Geist, generous radii. The loud colour in
+   this app belongs to the Pokémon types, nothing else.
+
+   Token *names* are kept from v2 (bg-panel, text-fg-muted, border-hairline…)
+   so every component picks up the new palette without a rename.
    =================================================================== */
 :root {
-  /* Surface palette */
-  --term-void: #06070a;
-  --term-base: #0a0b0f;
-  --term-panel: #111319;
-  --term-panel-elev: #161924;
-  --term-hairline: #1e2230;
-  --term-hairline-strong: #2a3040;
-  --term-scanline: rgba(124, 255, 178, 0.04);
+  /* Surfaces */
+  --canvas: #f5f5f7; /* page */
+  --surface: #ffffff; /* cards */
+  --surface-sunk: #f5f5f7; /* inputs, wells */
+  --surface-raise: #fafafa;
+  --line: #e5e5ea;
+  --line-strong: #d2d2d7;
 
-  /* Foreground */
-  --term-fg: #e6edf3;
-  --term-fg-dim: #b3bcc9;
-  --term-fg-muted: #7a8599;
+  /* Text */
+  --ink: #1d1d1f;
+  --ink-soft: #424245;
+  --mute: #6e6e73;
 
-  /* Accents */
-  --term-accent: #7cffb2;
-  --term-accent-dim: #2b8a5a;
-  --term-warn: #ffb547;
-  --term-alert: #ff5a6b;
-  --term-info: #6bb7ff;
+  /* Brand green: --accent for text and links, --fill for filled controls
+     (always with ink text on top, as on the blog). */
+  --accent: #0b7a55;
+  --fill: #16b981;
 
-  /* Type palette (18 types, tuned for dark HUD) */
-  --type-normal: #a8a77a;
-  --type-fire: #ff7a3c;
-  --type-water: #4f8df3;
-  --type-electric: #f4d03f;
-  --type-grass: #6fd28b;
-  --type-ice: #8ed8f5;
-  --type-fighting: #d04a4a;
-  --type-poison: #b05ad5;
-  --type-ground: #e0b95b;
-  --type-flying: #9ab6f0;
-  --type-psychic: #ff6a8a;
-  --type-bug: #a6c24e;
-  --type-rock: #b8a957;
-  --type-ghost: #705aa8;
-  --type-dragon: #6b57e6;
-  --type-dark: #4f4a55;
-  --type-steel: #9aa7b8;
-  --type-fairy: #ff9fc3;
+  /* Status — tuned for AA on white */
+  --warn: #9a5b00;
+  --alert: #c4001a;
+  --info: #0063c7;
+
+  /* Pokémon types: the disc colours of the type icons
+     (partywhale/pokemon-type-icons, after Scarlet/Violet), so icons,
+     badges, moves and charts all agree. Source: components/ui/type-icon-data.ts */
+  --type-normal: #828282;
+  --type-fire: #e4613e;
+  --type-water: #3099e1;
+  --type-electric: #dfbc28;
+  --type-grass: #439837;
+  --type-ice: #47c8c8;
+  --type-fighting: #e49021;
+  --type-poison: #9354cb;
+  --type-ground: #a4733c;
+  --type-flying: #74aad0;
+  --type-psychic: #e96c8c;
+  --type-bug: #9f9f28;
+  --type-rock: #a9a481;
+  --type-ghost: #6f4570;
+  --type-dragon: #576fbc;
+  --type-dark: #4f4747;
+  --type-steel: #74b0cb;
+  --type-fairy: #e18ce1;
+
+  color-scheme: light;
 }
 
 @theme inline {
-  --color-background: var(--term-base);
-  --color-foreground: var(--term-fg);
+  --color-canvas: var(--canvas);
+  --color-background: var(--canvas);
+  --color-foreground: var(--ink);
 
-  --color-void: var(--term-void);
-  --color-base: var(--term-base);
-  --color-panel: var(--term-panel);
-  --color-panel-elev: var(--term-panel-elev);
-  --color-hairline: var(--term-hairline);
-  --color-hairline-strong: var(--term-hairline-strong);
+  /* v2 names → new values */
+  --color-void: var(--surface-sunk);
+  --color-base: var(--canvas);
+  --color-panel: var(--surface);
+  --color-panel-elev: var(--surface-raise);
+  --color-hairline: var(--line);
+  --color-hairline-strong: var(--line-strong);
 
-  --color-fg: var(--term-fg);
-  --color-fg-dim: var(--term-fg-dim);
-  --color-fg-muted: var(--term-fg-muted);
+  --color-fg: var(--ink);
+  --color-fg-dim: var(--ink-soft);
+  --color-fg-muted: var(--mute);
 
-  --color-accent: var(--term-accent);
-  --color-accent-dim: var(--term-accent-dim);
-  --color-warn: var(--term-warn);
-  --color-alert: var(--term-alert);
-  --color-info: var(--term-info);
+  --color-accent: var(--accent);
+  --color-accent-dim: var(--fill);
+  --color-fill: var(--fill);
+  --color-on-fill: #1d1d1f;
+  --color-warn: var(--warn);
+  --color-alert: var(--alert);
+  --color-info: var(--info);
 
   --color-type-normal: var(--type-normal);
   --color-type-fire: var(--type-fire);
@@ -86,141 +102,207 @@
   --color-type-steel: var(--type-steel);
   --color-type-fairy: var(--type-fairy);
 
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-jetbrains-mono);
+  --font-sans: var(--font-geist-sans), -apple-system, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, Menlo, monospace;
+}
+
+@theme {
+  --text-micro: 0.6875rem;
+  --text-caption: 0.8125rem;
+  --text-body: 0.9375rem;
+  --text-feature: 1.1875rem;
+  --text-title: 1.75rem;
+
+  --tracking-title: -0.03em;
+  --tracking-snug: -0.01em;
+
+  --radius-card: 1.125rem;
+  --radius-field: 0.75rem;
+
+  --ease-apple: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 /* ===================================================================
-   Global base
+   Base
    =================================================================== */
+html {
+  scroll-behavior: smooth;
+}
+
 html,
 body {
-  background: var(--term-base);
-  color: var(--term-fg);
-  font-feature-settings: "ss01", "cv11", "tnum";
+  background: var(--canvas);
+  color: var(--ink);
 }
 
 body {
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  background-image:
-    radial-gradient(
-      ellipse 80% 60% at 50% -10%,
-      rgba(124, 255, 178, 0.06),
-      transparent 60%
-    ),
-    linear-gradient(180deg, var(--term-base) 0%, var(--term-void) 100%);
-  background-attachment: fixed;
+  font-family: var(--font-geist-sans), -apple-system, system-ui, sans-serif;
+  font-size: 0.9375rem;
+  line-height: 1.5;
 }
 
 ::selection {
-  background: rgba(124, 255, 178, 0.25);
-  color: var(--term-fg);
+  background-color: var(--fill);
+  color: #1d1d1f;
 }
 
-/* ===================================================================
-   Reusable primitives
-   =================================================================== */
-
-/* Monospace numeric labels ("OPS", "TEAM/06", etc.) */
-.label {
-  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
-  font-size: 12px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--term-fg-muted);
-}
-
-.label-strong {
-  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
-  font-size: 12px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--term-fg-dim);
-}
-
-.mono {
-  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
-  font-variant-numeric: tabular-nums;
-}
-
-.panel {
-  background: var(--term-panel);
-  border: 1px solid var(--term-hairline);
-  border-radius: 8px;
-  position: relative;
-  overflow: hidden;
-}
-
-/* 1px bright top edge to evoke a screen bezel */
-.panel::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(124, 255, 178, 0.35) 20%,
-    rgba(124, 255, 178, 0.35) 80%,
-    transparent 100%
-  );
-  pointer-events: none;
-  border-radius: 8px 8px 0 0;
-}
-
-/* Faint scanline shimmer on panel header row */
-.panel-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--term-hairline);
-  background:
-    repeating-linear-gradient(
-      0deg,
-      transparent 0px,
-      transparent 3px,
-      var(--term-scanline) 3px,
-      var(--term-scanline) 4px
-    );
-}
-
-/* Custom scrollbar (subtle, terminal-like) */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--term-hairline-strong) transparent;
-}
-
-*::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-*::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-*::-webkit-scrollbar-thumb {
-  background: var(--term-hairline-strong);
-  border-radius: 0;
-}
-
-*::-webkit-scrollbar-thumb:hover {
-  background: var(--term-accent-dim);
-}
-
-/* ===================================================================
-   Focus ring — neon accent, crisp, always visible for a11y
-   =================================================================== */
 :where(button, a, input, select, textarea, [role="button"], [tabindex]):focus-visible {
-  outline: 1px solid var(--term-accent);
+  outline: 2px solid var(--fill);
   outline-offset: 2px;
 }
 
 /* ===================================================================
-   Motion — a few committed moments, nothing scattered
+   Primitives (kept as plain classes so utilities can override them)
+   =================================================================== */
+@layer components {
+  /* Small secondary text: field captions, meta, column heads. */
+  .label {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--mute);
+  }
+
+  /* Section and card titles. */
+  .label-strong {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+    color: var(--ink);
+  }
+
+  /* Numbers only: stats, EVs, counts. */
+  .mono {
+    font-family: var(--font-geist-mono), ui-monospace, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .panel {
+    position: relative;
+    overflow: hidden;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 1rem 1.25rem 0.75rem;
+  }
+
+  /* Pill buttons, as on the blog. */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    border-radius: 9999px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    padding: 0.375rem 0.875rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--ink);
+    cursor: pointer;
+    transition:
+      transform 200ms var(--ease-apple),
+      background-color 200ms var(--ease-apple),
+      border-color 200ms var(--ease-apple);
+  }
+  .btn:hover {
+    border-color: var(--ink);
+  }
+  .btn:active {
+    transform: scale(0.98);
+  }
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+    transform: none;
+  }
+
+  .btn-primary {
+    border-color: var(--fill);
+    background: var(--fill);
+    color: #1d1d1f;
+  }
+  .btn-primary:hover {
+    border-color: var(--accent);
+  }
+
+  .btn-danger:hover {
+    border-color: var(--alert);
+    color: var(--alert);
+  }
+
+  /* Segmented control: rounded track, filled current option. */
+  .seg {
+    display: inline-flex;
+    padding: 0.1875rem;
+    border-radius: 9999px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .seg > * {
+    border-radius: 9999px;
+    padding: 0.3125rem 0.875rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--mute);
+    transition:
+      color 200ms var(--ease-apple),
+      background-color 200ms var(--ease-apple);
+  }
+  .seg > *:hover {
+    color: var(--ink);
+  }
+  .seg > [aria-current="page"],
+  .seg > [aria-pressed="true"],
+  .seg > [aria-selected="true"] {
+    background: var(--ink);
+    color: var(--surface);
+  }
+
+  /* Text fields and select triggers. */
+  .field {
+    width: 100%;
+    border-radius: var(--radius-field);
+    border: 1px solid transparent;
+    background: var(--surface-sunk);
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    color: var(--ink);
+    transition:
+      border-color 150ms var(--ease-apple),
+      background-color 150ms var(--ease-apple);
+  }
+  .field:hover {
+    border-color: var(--line-strong);
+  }
+  .field:focus-within,
+  .field:focus {
+    border-color: var(--ink);
+    background: var(--surface);
+  }
+  .field::placeholder {
+    color: var(--mute);
+  }
+}
+
+/* ===================================================================
+   Scrollbars
+   =================================================================== */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+/* ===================================================================
+   Motion: one entrance for things that appear in response to a click
    =================================================================== */
 @keyframes slide-up-in {
   from {
@@ -233,52 +315,14 @@ body {
   }
 }
 
-@keyframes stat-flip {
-  0% {
-    transform: translateY(0);
-    opacity: 1;
-  }
-  50% {
-    transform: translateY(-4px);
-    opacity: 0;
-  }
-  51% {
-    transform: translateY(4px);
-    opacity: 0;
-  }
-  100% {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-
-@keyframes cursor-blink {
-  0%,
-  49% {
-    opacity: 1;
-  }
-  50%,
-  100% {
-    opacity: 0;
-  }
-}
-
 .animate-slide-up {
-  animation: slide-up-in 120ms ease-out both;
-}
-
-.animate-stat-flip {
-  animation: stat-flip 220ms ease-in-out;
-}
-
-.cursor-blink::after {
-  content: "_";
-  color: var(--term-accent);
-  animation: cursor-blink 1s step-end infinite;
-  margin-left: 2px;
+  animation: slide-up-in 220ms var(--ease-apple) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   *,
   *::before,
   *::after {

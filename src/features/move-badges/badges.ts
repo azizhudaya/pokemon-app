@@ -59,7 +59,7 @@ export function computeMoveBadges(
   ) {
     badges.push({
       kind: "prankster",
-      label: "PRANK",
+      label: "Prankster",
       description: "Prankster grants +1 priority to Status moves",
     });
   }
@@ -67,8 +67,8 @@ export function computeMoveBadges(
   if (SPEED_CONTROL_MOVES.has(move.name)) {
     badges.push({
       kind: "speed-control",
-      label: "SPD",
-      description: "Speed control — changes turn order",
+      label: "Speed control",
+      description: "Speed control: changes turn order",
     });
   }
 

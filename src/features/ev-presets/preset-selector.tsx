@@ -12,6 +12,15 @@ interface PresetSelectorProps {
   baseStats: BaseStats;
 }
 
+const STAT_ROWS: { key: keyof BaseStats; label: string }[] = [
+  { key: "hp", label: "HP" },
+  { key: "attack", label: "Attack" },
+  { key: "defense", label: "Defense" },
+  { key: "specialAttack", label: "Sp. Atk" },
+  { key: "specialDefense", label: "Sp. Def" },
+  { key: "speed", label: "Speed" },
+];
+
 export function PresetSelector({ slotIndex, baseStats }: PresetSelectorProps) {
   const slot = useRosterSlot(slotIndex);
   const setEVPreset = useTeamStore((state) => state.setEVPreset);
@@ -26,20 +35,21 @@ export function PresetSelector({ slotIndex, baseStats }: PresetSelectorProps) {
   if (!species) return null;
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between">
-        <span className="label-strong">EV PRESET</span>
-        <span className="label mono text-fg-muted">
-          {slot.nature.toUpperCase()} · L{slot.level}
+    <div className="flex flex-col gap-3">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="label">EV spread</span>
+        <span className="text-caption text-fg-muted">
+          {slot.nature} nature, level <span className="mono">{slot.level}</span>
         </span>
       </div>
-      <div className="grid grid-cols-2 gap-1.5">
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="EV spread">
         {EV_PRESETS.map((preset) => {
           const active = slot.evPresetId === preset.id;
           return (
             <button
               key={preset.id}
               type="button"
+              aria-pressed={active}
               onClick={() =>
                 setEVPreset(slotIndex, {
                   id: preset.id,
@@ -47,49 +57,31 @@ export function PresetSelector({ slotIndex, baseStats }: PresetSelectorProps) {
                   evs: preset.evs,
                 })
               }
-              className={`label tracking-wider text-left px-2 py-1.5 border transition-colors ${
-                active
-                  ? "border-accent/60 text-accent bg-accent/10"
-                  : "border-hairline text-fg-dim hover:text-fg hover:border-hairline-strong"
-              }`}
+              className={`btn py-1 ${active ? "border-fg bg-fg text-panel hover:border-fg" : ""}`}
             >
-              <div className="flex items-center justify-between gap-1">
-                <span className="mono text-[12px]">{preset.label.toUpperCase()}</span>
-                {active ? <span className="text-[11px]">◉</span> : null}
-              </div>
+              {preset.label}
             </button>
           );
         })}
       </div>
-      <div className="mono text-[12px] text-fg-dim grid grid-cols-3 gap-x-3 gap-y-0.5 pt-1 border-t border-hairline">
-        <div className="col-span-3 flex items-center justify-between mb-0.5">
-          <span className="label-strong text-fg-muted">BASE</span>
-          {finalStats ? <span className="label-strong text-fg-muted">FINAL</span> : null}
-        </div>
-        <BaseRow label="HP"  base={baseStats.hp}            final={finalStats?.hp} />
-        <BaseRow label="ATK" base={baseStats.attack}        final={finalStats?.attack} />
-        <BaseRow label="DEF" base={baseStats.defense}       final={finalStats?.defense} />
-        <BaseRow label="SPA" base={baseStats.specialAttack} final={finalStats?.specialAttack} />
-        <BaseRow label="SPD" base={baseStats.specialDefense}final={finalStats?.specialDefense} />
-        <BaseRow label="SPE" base={baseStats.speed}         final={finalStats?.speed} />
-      </div>
-    </div>
-  );
-}
-
-function BaseRow({ label, base, final }: { label: string; base: number; final?: number }) {
-  return (
-    <div className="flex items-center justify-between col-span-3">
-      <span className="text-fg-muted w-8">{label}</span>
-      <span className="text-fg-dim tabular-nums w-8 text-right">{base}</span>
-      {final !== undefined ? (
-        <>
-          <span className="text-fg-muted px-1">→</span>
-          <span className="text-fg tabular-nums w-8 text-right">{final}</span>
-        </>
-      ) : (
-        <span className="w-16" />
-      )}
+      <table className="w-full text-caption">
+        <thead>
+          <tr className="text-fg-muted">
+            <th scope="col" className="py-1 text-left font-medium">Stat</th>
+            <th scope="col" className="py-1 text-right font-medium">Base</th>
+            {finalStats ? <th scope="col" className="py-1 text-right font-medium">At level {slot.level}</th> : null}
+          </tr>
+        </thead>
+        <tbody className="mono">
+          {STAT_ROWS.map(({ key, label }) => (
+            <tr key={key} className="border-t border-hairline">
+              <th scope="row" className="py-1 text-left font-sans font-normal text-fg-dim">{label}</th>
+              <td className="py-1 text-right text-fg-dim">{baseStats[key]}</td>
+              {finalStats ? <td className="py-1 text-right font-medium text-fg">{finalStats[key]}</td> : null}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

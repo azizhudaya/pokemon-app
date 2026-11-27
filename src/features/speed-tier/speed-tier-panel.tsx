@@ -12,7 +12,7 @@ const SpeedTierChart = dynamic(() => import("./speed-tier-chart"), {
   ssr: false,
   loading: () => (
     <div className="p-6 text-center">
-      <span className="label text-fg-muted cursor-blink">LOADING CHART MODULE</span>
+      <span className="text-sm text-fg-muted">Loading chart…</span>
     </div>
   ),
 });
@@ -32,10 +32,10 @@ export function SpeedTierPanel({ analytics }: SpeedTierPanelProps) {
 
   return (
     <Panel
-      label="SPEED TIER"
-      meta={hasTeam ? `${analytics.filledSlotCount} TEAM · 8 META` : "META ONLY"}
+      label="Speed tiers"
+      meta={hasTeam ? "Your team, green, against 8 common threats" : "8 common threats"}
     >
-      <div className="p-3">
+      <div className="px-3 pb-4">
         <SpeedTierChart rows={rows} />
       </div>
     </Panel>

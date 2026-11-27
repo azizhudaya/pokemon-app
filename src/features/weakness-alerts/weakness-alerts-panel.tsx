@@ -14,39 +14,39 @@ export function WeaknessAlertsPanel({ analytics }: WeaknessAlertsPanelProps) {
 
   return (
     <Panel
-      label="MAJOR WEAKNESSES"
-      meta={active ? `${alerts.length} FLAGGED` : "ALL CLEAR"}
+      label="Shared weaknesses"
+      meta={active ? `${alerts.length} to watch` : "None"}
     >
-      <div className="p-4" role="region" aria-live="polite">
+      <div className="px-5 pb-5" role="region" aria-live="polite">
         {active ? (
           <ul className="flex flex-col gap-2">
-            {alerts.map((alert) => (
-              <li
-                key={alert.attackingType}
-                role="alert"
-                className={`flex items-center justify-between gap-3 px-3 py-2 border animate-slide-up ${
-                  alert.severity === "critical"
-                    ? "border-alert/50 bg-alert/10"
-                    : "border-warn/40 bg-warn/5"
-                }`}
-              >
-                <div className="flex items-center gap-3">
+            {alerts.map((alert) => {
+              const critical = alert.severity === "critical";
+              return (
+                <li
+                  key={alert.attackingType}
+                  role="alert"
+                  className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-3 py-2.5 animate-slide-up ${
+                    critical ? "bg-alert/5" : "bg-warn/5"
+                  }`}
+                >
                   <TypeBadge type={alert.attackingType} size="sm" />
-                  <span className="mono text-[13px] tracking-wider text-fg">
-                    {alert.count} MEMBERS WEAK
-                    {alert.severity === "critical" ? " · INCL. 4×" : ""}
+                  <span className={`text-sm ${critical ? "text-alert" : "text-fg"}`}>
+                    <span className="mono">{alert.count}</span> Pokémon are weak to it
+                    {critical ? ", one takes 4×" : ""}
                   </span>
-                </div>
-                <span className="label mono text-fg-muted">
-                  SLOTS {alert.slotIndices.map((i) => i + 1).join(",")}
-                </span>
-              </li>
-            ))}
+                  <span className="ml-auto text-caption text-fg-muted">
+                    Slot{alert.slotIndices.length > 1 ? "s" : ""}{" "}
+                    <span className="mono">{alert.slotIndices.map((i) => i + 1).join(", ")}</span>
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         ) : (
-          <div className="mono text-[13px] tracking-wider text-fg-muted uppercase text-center py-2">
-            NO TYPE EXPLOITS 3+ MEMBERS · STRONG COVERAGE
-          </div>
+          <p className="text-sm text-fg-muted">
+            No attacking type hits three or more of your Pokémon super-effectively.
+          </p>
         )}
       </div>
     </Panel>

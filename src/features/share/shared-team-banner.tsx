@@ -39,8 +39,8 @@ export function SharedTeamBanner() {
   if (!result.ok) {
     return (
       <Banner tone="alert">
-        <span>This share link is broken or from a newer version, so it couldn&apos;t be loaded.</span>
-        <BannerButton onClick={dismiss}>DISMISS</BannerButton>
+        <span>This share link is broken or from a newer version of the app, so it couldn&apos;t be loaded.</span>
+        <BannerButton onClick={dismiss}>Dismiss</BannerButton>
       </Banner>
     );
   }
@@ -56,11 +56,11 @@ export function SharedTeamBanner() {
         <div className="flex gap-2">
           <Link
             href={`${MODE_PATH[result.gameMode]}/#t=${raw}`}
-            className="label px-2 py-1 border border-accent/60 text-accent bg-accent/10 hover:bg-accent/20"
+            className="btn btn-primary"
           >
-            OPEN IN {MODE_LABEL[result.gameMode].toUpperCase()}
+            Open in {MODE_LABEL[result.gameMode]}
           </Link>
-          <BannerButton onClick={dismiss}>DISMISS</BannerButton>
+          <BannerButton onClick={dismiss}>Dismiss</BannerButton>
         </div>
       </Banner>
     );
@@ -69,7 +69,7 @@ export function SharedTeamBanner() {
   return (
     <Banner tone="accent">
       <span>
-        Shared team: <span className="text-fg">{names}</span>. Loading it replaces your current team.
+        Someone shared a team with you: <span className="font-medium text-fg">{names}</span>. Loading it replaces your current team.
       </span>
       <div className="flex gap-2">
         <BannerButton
@@ -79,9 +79,9 @@ export function SharedTeamBanner() {
             dismiss();
           }}
         >
-          LOAD TEAM
+          Load team
         </BannerButton>
-        <BannerButton onClick={dismiss}>DISMISS</BannerButton>
+        <BannerButton onClick={dismiss}>Dismiss</BannerButton>
       </div>
     </Banner>
   );
@@ -89,14 +89,14 @@ export function SharedTeamBanner() {
 
 function Banner({ tone, children }: { tone: "accent" | "warn" | "alert"; children: React.ReactNode }) {
   const toneClass = {
-    accent: "border-accent/50 bg-accent/10 text-fg-dim",
-    warn: "border-warn/50 bg-warn/10 text-warn",
-    alert: "border-alert/50 bg-alert/10 text-alert",
+    accent: "border-fill/40 bg-panel text-fg-dim",
+    warn: "border-warn/30 bg-warn/5 text-warn",
+    alert: "border-alert/30 bg-alert/5 text-alert",
   }[tone];
   return (
     <div
       role="status"
-      className={`lg:col-span-2 flex items-center justify-between gap-3 flex-wrap border px-3 py-2 mono text-[12px] ${toneClass}`}
+      className={`lg:col-span-2 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm animate-slide-up ${toneClass}`}
     >
       {children}
     </div>
@@ -118,8 +118,8 @@ function BannerButton({
       onClick={onClick}
       className={
         primary
-          ? "label px-2 py-1 border border-accent/60 text-accent bg-accent/10 hover:bg-accent/20"
-          : "label px-2 py-1 border border-hairline text-fg-dim hover:text-fg"
+          ? "btn btn-primary"
+          : "btn"
       }
     >
       {children}

@@ -12,10 +12,8 @@ import type { GameMode } from "@/types/team";
 
 function PageSkeleton() {
   return (
-    <div className="flex flex-col gap-3 min-h-[480px] justify-center items-center">
-      <span className="label mono text-fg-muted cursor-blink">
-        BOOTING VGC TERMINAL
-      </span>
+    <div className="flex min-h-[480px] items-center justify-center">
+      <span className="text-body text-fg-muted">Loading your team…</span>
     </div>
   );
 }
@@ -55,10 +53,18 @@ export function BuilderShell({ gameMode }: BuilderShellProps) {
             )}
           </ClientOnly>
         </main>
-        <footer className="border-t border-hairline py-4">
-          <div className="max-w-[1600px] mx-auto px-6 flex items-center justify-between">
-            <span className="label mono text-fg-muted">
-              STATIC · CLIENT-SIDE · POKÉAPI CACHED VIA INDEXEDDB
+        <footer className="border-t border-hairline py-6">
+          <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2 px-4 text-caption text-fg-muted md:px-6">
+            <span>Your team is saved in this browser. Pokémon data comes from PokéAPI.</span>
+            <span>
+              Type icons by{" "}
+              <a
+                href="https://github.com/partywhale/pokemon-type-icons"
+                className="underline decoration-hairline-strong underline-offset-2 hover:text-accent"
+              >
+                partywhale
+              </a>
+              {" "}(MIT)
             </span>
           </div>
         </footer>

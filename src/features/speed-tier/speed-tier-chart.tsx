@@ -78,55 +78,55 @@ export default function SpeedTierChart({ rows }: SpeedTierChartProps) {
           <CartesianGrid
             strokeDasharray="0"
             horizontal={false}
-            stroke="var(--term-hairline)"
+            stroke="var(--line)"
           />
           <XAxis
             type="number"
-            stroke="var(--term-fg-muted)"
+            stroke="var(--mute)"
             tick={{
               fontSize: 12,
-              fill: "var(--term-fg-muted)",
-              fontFamily: "var(--font-jetbrains-mono)",
+              fill: "var(--mute)",
+              fontFamily: "var(--font-geist-mono)",
             }}
             tickLine={false}
-            axisLine={{ stroke: "var(--term-hairline)" }}
+            axisLine={{ stroke: "var(--line)" }}
           />
           <YAxis
             dataKey="displayName"
             type="category"
-            stroke="var(--term-fg-muted)"
+            stroke="var(--mute)"
             tick={{
               fontSize: 12,
-              fill: "var(--term-fg)",
-              fontFamily: "var(--font-jetbrains-mono)",
+              fill: "var(--ink)",
+              fontFamily: "var(--font-geist-sans)",
             }}
             tickLine={false}
-            axisLine={{ stroke: "var(--term-hairline)" }}
-            width={140}
+            axisLine={{ stroke: "var(--line)" }}
+            width={156}
           />
           <Tooltip
-            cursor={{ fill: "rgba(124, 255, 178, 0.06)" }}
+            cursor={{ fill: "rgba(0, 0, 0, 0.03)" }}
             contentStyle={{
-              background: "var(--term-panel-elev)",
-              border: "1px solid var(--term-hairline-strong)",
-              borderRadius: 8,
+              background: "var(--surface)",
+              border: "1px solid var(--line-strong)",
+              borderRadius: 12,
               fontSize: 13,
-              fontFamily: "var(--font-jetbrains-mono)",
-              color: "var(--term-fg)",
+              fontFamily: "var(--font-geist-sans)",
+              color: "var(--ink)",
             }}
-            labelStyle={{ color: "var(--term-fg)" }}
-            itemStyle={{ color: "var(--term-fg)" }}
+            labelStyle={{ color: "var(--ink)" }}
+            itemStyle={{ color: "var(--ink)" }}
             formatter={(value, _name, item) => {
               const payload = (item as { payload?: SpeedRow })?.payload;
               const note = payload?.note ?? "";
-              return [`${String(value)} SPE`, note];
+              return [`${String(value)} Speed`, note];
             }}
           />
-          <Bar dataKey="speed" radius={0} isAnimationActive={false}>
+          <Bar dataKey="speed" radius={[0, 6, 6, 0]} isAnimationActive={false}>
             {rows.map((row) => {
               const color =
                 row.origin === "team"
-                  ? "var(--term-accent)"
+                  ? "var(--fill)"
                   : getTypeColorVar(row.types[0]);
               return (
                 <Cell

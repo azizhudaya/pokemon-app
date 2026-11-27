@@ -5,6 +5,7 @@ import { getTemplatesForMode } from "@/data/templates";
 import { useGameMode } from "@/store/game-mode-context";
 import { useTeamStore } from "@/store/team-store";
 import type { TeamTemplate } from "@/types/team";
+import { CloseButton } from "@/components/ui/close-button";
 
 interface TemplatesModalProps {
   open: boolean;
@@ -51,68 +52,55 @@ export function TemplatesModal({ open, onClose }: TemplatesModalProps) {
 
   if (!open) return null;
 
-  const modeLabel = gameMode === "champions" ? "CHAMPIONS" : "SCARLET · VIOLET";
+  const modeLabel = gameMode === "champions" ? "Pokémon Champions" : "Scarlet & Violet";
+  const speciesList = (template: TeamTemplate) =>
+    template.slots
+      .map((s) => (s.speciesName ? s.speciesName.split("-").map((p) => p[0].toUpperCase() + p.slice(1)).join(" ") : ""))
+      .filter(Boolean)
+      .join(", ");
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Load team template"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-void/80 backdrop-blur-sm"
+      aria-labelledby="templates-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-fg/25 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className="panel max-w-3xl w-full max-h-[85vh] flex flex-col"
+        className="panel flex max-h-[85vh] w-full max-w-3xl flex-col shadow-[0_24px_64px_rgba(0,0,0,0.18)] animate-slide-up"
         onClick={(e) => e.stopPropagation()}
       >
-        <header className="panel-header flex-shrink-0">
-          <div className="flex items-center gap-3">
-            <span className="label-strong">TEMPLATE LIBRARY</span>
-            <span className="label text-fg-muted">{modeLabel}</span>
+        <header className="panel-header shrink-0 pt-5">
+          <div>
+            <h2 id="templates-title" className="label-strong">Start from a template</h2>
+            <p className="text-caption text-fg-muted">Proven teams for {modeLabel}. You can change anything afterwards.</p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="label text-fg-muted hover:text-alert"
-          >
-            ESC / ×
-          </button>
+          <CloseButton onClick={onClose} />
         </header>
-        <div className="overflow-y-auto flex-1 min-h-0 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 content-start">
+        <div className="grid min-h-0 flex-1 grid-cols-1 content-start gap-3 overflow-y-auto px-5 pb-5 pt-2 sm:grid-cols-2">
           {templates.map((template) => (
             <button
               key={template.id}
               type="button"
               onClick={() => handleChoose(template)}
-              className="text-left border border-hairline hover:border-accent/60 bg-void p-4 transition-colors flex flex-col gap-2"
+              className="flex flex-col gap-2 rounded-2xl border border-hairline bg-panel p-4 text-left transition-colors duration-200 hover:border-fg"
             >
               <div className="flex items-start justify-between gap-2">
-                <span className="mono text-[13px] tracking-widest uppercase text-accent">
-                  {template.name}
-                </span>
+                <span className="text-body font-semibold tracking-snug text-fg">{template.name}</span>
                 {template.archetype ? (
-                  <span className="label text-[10px] px-1.5 py-0.5 border border-hairline text-fg-muted shrink-0">
-                    {template.archetype.toUpperCase()}
+                  <span className="shrink-0 rounded-full bg-void px-2 py-0.5 text-[11px] font-medium text-fg-dim">
+                    {template.archetype}
                   </span>
                 ) : null}
               </div>
               {template.description ? (
-                <span className="mono text-[12px] text-fg-dim leading-relaxed">
-                  {template.description}
-                </span>
+                <span className="text-sm leading-relaxed text-fg-dim">{template.description}</span>
               ) : null}
               {template.strategyNote ? (
-                <span className="mono text-[11px] text-fg-muted leading-relaxed italic">
-                  {template.strategyNote}
-                </span>
+                <span className="text-caption leading-relaxed text-fg-muted">{template.strategyNote}</span>
               ) : null}
-              <span className="label text-fg-muted">
-                {template.slots
-                  .map((s) => (s.speciesName ? s.speciesName.split("-")[0].toUpperCase() : ""))
-                  .filter(Boolean)
-                  .join(" · ")}
-              </span>
+              <span className="mt-auto pt-1 text-caption text-fg-muted">{speciesList(template)}</span>
             </button>
           ))}
         </div>
@@ -122,38 +110,30 @@ export function TemplatesModal({ open, onClose }: TemplatesModalProps) {
         <div
           role="alertdialog"
           aria-modal="true"
-          aria-label="Confirm overwrite"
-          className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-void/90"
+          aria-labelledby="overwrite-title"
+          className="fixed inset-0 z-60 flex items-center justify-center bg-fg/25 p-4"
           onClick={() => setPendingTemplate(null)}
         >
           <div
-            className="panel max-w-md w-full"
+            className="panel w-full max-w-md p-5 shadow-[0_24px_64px_rgba(0,0,0,0.18)]"
             onClick={(e) => e.stopPropagation()}
           >
-            <header className="panel-header">
-              <span className="label-strong text-warn">CONFIRM OVERWRITE</span>
-            </header>
-            <div className="p-4 flex flex-col gap-3">
-              <p className="mono text-[13px] leading-relaxed text-fg-dim">
-                Loading <span className="text-fg">{pendingTemplate.name}</span> will
-                replace your current roster. This cannot be undone.
-              </p>
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setPendingTemplate(null)}
-                  className="label px-3 py-2 border border-hairline text-fg-dim hover:text-fg"
-                >
-                  CANCEL
-                </button>
-                <button
-                  type="button"
-                  onClick={() => confirmAndLoad(pendingTemplate)}
-                  className="label px-3 py-2 border border-alert/60 bg-alert/10 text-alert hover:bg-alert/20"
-                >
-                  OVERWRITE
-                </button>
-              </div>
+            <h2 id="overwrite-title" className="label-strong">Replace your current team?</h2>
+            <p className="mt-2 text-sm leading-relaxed text-fg-dim">
+              Loading <span className="font-medium text-fg">{pendingTemplate.name}</span> replaces every
+              Pokémon on your team. You can&apos;t undo this.
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" onClick={() => setPendingTemplate(null)} className="btn">
+                Keep my team
+              </button>
+              <button
+                type="button"
+                onClick={() => confirmAndLoad(pendingTemplate)}
+                className="btn border-alert bg-alert text-panel hover:border-alert"
+              >
+                Replace team
+              </button>
             </div>
           </div>
         </div>

@@ -35,47 +35,36 @@ export function TeamBuilder() {
 
   return (
     <section aria-label="Team builder" className="flex flex-col gap-4">
-      <header className="flex items-center justify-between gap-3 flex-wrap">
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div>
-          <h2 className="label-strong">TEAM BUILDER</h2>
-          <p className="mono text-[12px] text-fg-muted tracking-widest uppercase mt-1">
-            Roster // {String(filledCount).padStart(2, "0")}/{String(TEAM_SIZE).padStart(2, "0")}
-            {gameMode === "champions" ? " · CHAMPIONS" : " · SCARLET/VIOLET"}
+          <h1 className="text-title font-semibold leading-tight tracking-title text-fg">Your team</h1>
+          <p className="mt-1 text-body text-fg-muted">
+            <span className="mono">{filledCount}</span> of <span className="mono">{TEAM_SIZE}</span> Pokémon
+            {" for "}
+            {gameMode === "champions" ? "Pokémon Champions" : "Scarlet & Violet"}
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setTemplatesOpen(true)}
-            className="label text-fg-dim hover:text-accent transition-colors px-2 py-1 border border-hairline"
-          >
-            TEMPLATES
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => setTemplatesOpen(true)} className="btn">
+            Start from a template
           </button>
-          <button
-            type="button"
-            onClick={() => setShowdownOpen(true)}
-            className="label text-fg-dim hover:text-accent transition-colors px-2 py-1 border border-hairline"
-          >
-            IMPORT / EXPORT
+          <button type="button" onClick={() => setShowdownOpen(true)} className="btn">
+            Import or export
           </button>
-          {filledCount > 0 ? (
-            <button
-              type="button"
-              onClick={() => setShareOpen(true)}
-              className="label text-fg-dim hover:text-accent transition-colors px-2 py-1 border border-hairline"
-            >
-              SHARE
-            </button>
-          ) : null}
           {filledCount > 0 ? (
             <button
               type="button"
               onClick={() => {
-                if (confirm("Clear the entire team?")) clearTeam();
+                if (confirm("Remove every Pokémon from this team?")) clearTeam();
               }}
-              className="label text-fg-muted hover:text-alert transition-colors px-2 py-1 border border-hairline"
+              className="btn btn-danger"
             >
-              CLEAR TEAM
+              Clear team
+            </button>
+          ) : null}
+          {filledCount > 0 ? (
+            <button type="button" onClick={() => setShareOpen(true)} className="btn btn-primary">
+              Share team
             </button>
           ) : null}
         </div>
@@ -84,9 +73,9 @@ export function TeamBuilder() {
       {gameMode === "champions" && megaEvolvedCount > 1 ? (
         <div
           role="alert"
-          className="border border-warn/50 bg-warn/10 px-3 py-2 mono text-[12px] text-warn"
+          className="rounded-2xl border border-warn/30 bg-warn/5 px-4 py-3 text-caption text-warn"
         >
-          ⚠ Only one Mega Evolution activates per battle — disable extras for accurate analytics.
+          Only one Pokémon can Mega Evolve per battle. Turn it off on the others so the analysis matches what you can bring.
         </div>
       ) : null}
 

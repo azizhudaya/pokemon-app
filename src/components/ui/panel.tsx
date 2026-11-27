@@ -18,8 +18,8 @@ export function Panel({
   return (
     <section className={`panel ${className}`}>
       <header className="panel-header">
-        <span className="label-strong">{label}</span>
-        {meta ? <span className="label mono">{meta}</span> : null}
+        <h2 className="label-strong">{label}</h2>
+        {meta ? <span className="text-caption text-fg-muted">{meta}</span> : null}
       </header>
       <div className={bodyClassName}>{children}</div>
     </section>

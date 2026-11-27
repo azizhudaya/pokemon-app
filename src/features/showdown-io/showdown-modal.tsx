@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTeamStore } from "@/store/team-store";
 import { formatShowdownTeam } from "./formatter";
 import { parseShowdownTeam } from "./parser";
+import { CloseButton } from "@/components/ui/close-button";
 
 interface ShowdownModalProps {
   open: boolean;
@@ -67,73 +68,61 @@ export function ShowdownModal({ open, onClose }: ShowdownModalProps) {
       role="dialog"
       aria-modal="true"
       aria-label="Showdown import and export"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-void/80 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-fg/25 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className="panel max-w-2xl w-full max-h-[85vh] flex flex-col"
+        className="panel flex max-h-[85vh] w-full max-w-2xl flex-col shadow-[0_24px_64px_rgba(0,0,0,0.18)] animate-slide-up"
         onClick={(e) => e.stopPropagation()}
       >
-        <header className="panel-header">
-          <div className="flex items-center gap-3">
-            <span className="label-strong">SHOWDOWN I/O</span>
-            <div className="flex gap-1">
+        <header className="panel-header pt-5">
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="label-strong">Pokémon Showdown</h2>
+            <div className="seg" role="tablist" aria-label="Direction">
               {(["export", "import"] as Tab[]).map((option) => (
                 <button
                   key={option}
                   type="button"
+                  role="tab"
+                  aria-selected={tab === option}
                   onClick={() => setTab(option)}
-                  className={`label px-2 py-1 border ${
-                    tab === option
-                      ? "border-accent/60 text-accent bg-accent/10"
-                      : "border-hairline text-fg-dim hover:text-fg"
-                  }`}
                 >
-                  {option.toUpperCase()}
+                  {option === "export" ? "Export" : "Import"}
                 </button>
               ))}
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="label text-fg-muted hover:text-alert"
-          >
-            ESC / ×
-          </button>
+          <CloseButton onClick={onClose} />
         </header>
         {tab === "export" ? (
-          <div className="p-4 flex flex-col gap-3 min-h-0">
+          <div className="flex min-h-0 flex-col gap-3 px-5 pb-5 pt-2">
+            <p className="text-caption text-fg-muted">Paste this into Showdown&apos;s teambuilder with Import from text.</p>
             <textarea
               readOnly
               value={exportText}
-              className="mono text-[13px] text-fg-dim bg-void border border-hairline p-3 w-full h-72 resize-none"
+              className="field mono h-72 resize-none p-3 text-[13px] leading-relaxed"
               aria-label="Showdown export text"
             />
             <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={handleCopy}
-                className="label px-3 py-2 border border-accent/60 text-accent bg-accent/10 hover:bg-accent/20"
-              >
-                {copied ? "COPIED" : "COPY TO CLIPBOARD"}
+              <button type="button" onClick={handleCopy} className="btn btn-primary">
+                {copied ? "Copied" : "Copy text"}
               </button>
             </div>
           </div>
         ) : (
-          <div className="p-4 flex flex-col gap-3 min-h-0">
+          <div className="flex min-h-0 flex-col gap-3 px-5 pb-5 pt-2">
+            <p className="text-caption text-fg-muted">Paste a team exported from Showdown. It replaces your current team.</p>
             <textarea
               value={importText}
               onChange={(e) => setImportText(e.target.value)}
-              placeholder="Paste Showdown text here..."
-              className="mono text-[13px] text-fg bg-void border border-hairline p-3 w-full h-64 resize-none"
+              placeholder={"Garchomp @ Choice Scarf\nAbility: Rough Skin\n- Earthquake"}
+              className="field mono h-64 resize-none p-3 text-[13px] leading-relaxed"
               aria-label="Showdown import text"
             />
             {warnings.length > 0 ? (
-              <ul className="mono text-[12px] text-warn flex flex-col gap-0.5">
+              <ul className="flex flex-col gap-0.5 rounded-xl bg-warn/5 px-3 py-2 text-caption text-warn">
                 {warnings.map((warning, i) => (
-                  <li key={i}>! {warning}</li>
+                  <li key={i}>{warning}</li>
                 ))}
               </ul>
             ) : null}
@@ -142,9 +131,9 @@ export function ShowdownModal({ open, onClose }: ShowdownModalProps) {
                 type="button"
                 onClick={handleImport}
                 disabled={importText.trim().length === 0}
-                className="label px-3 py-2 border border-accent/60 text-accent bg-accent/10 hover:bg-accent/20 disabled:opacity-40 disabled:cursor-not-allowed"
+                className="btn btn-primary"
               >
-                LOAD TEAM
+                Import team
               </button>
             </div>
           </div>

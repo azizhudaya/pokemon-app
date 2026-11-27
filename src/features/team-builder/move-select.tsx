@@ -4,6 +4,8 @@ import { useEffect, useMemo } from "react";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { humanizeSlug } from "@/lib/pokeapi/display";
 import type { MoveRef } from "@/types/pokemon";
+import { useMoves } from "@/features/pokemon-data/hooks";
+import { TypeIcon } from "@/components/ui/type-icon";
 
 interface MoveSelectProps {
   slotIndex: number;
@@ -41,7 +43,7 @@ export function MoveSelect({
   const options = useMemo(() => {
     const sorted = [...legalMoves].sort((a, b) => a.name.localeCompare(b.name));
     return [
-      { value: "", label: "— Empty —" },
+      { value: "", label: "No move" },
       ...sorted.map((move) => ({
         value: move.name,
         label: humanizeSlug(move.name),
@@ -50,13 +52,17 @@ export function MoveSelect({
     ];
   }, [legalMoves, taken, value]);
 
+  const [moveQuery] = useMoves([value]);
+  const moveType = value ? moveQuery?.data?.type : undefined;
+
   return (
     <SearchableSelect
-      label={`MOVE ${slotIndex + 1}`}
+      label={`Move ${slotIndex + 1}`}
       value={value ?? ""}
       options={options}
       onChange={(next) => onChange(next || null)}
       disabled={legalMoves.length === 0}
+      leading={moveType ? <TypeIcon type={moveType} size={18} title={`${moveType} type`} /> : undefined}
     />
   );
 }

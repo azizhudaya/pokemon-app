@@ -1,13 +1,15 @@
 "use client";
 
 import { Panel } from "@/components/ui/panel";
-import { TypeBadge } from "@/components/ui/type-badge";
+import { TypeIcon } from "@/components/ui/type-icon";
 import { POKEMON_TYPES } from "@/types/pokemon";
 import type { TeamAnalytics } from "@/features/analytics/use-team-analytics";
 
 interface MovesCoveragePanelProps {
   analytics: TeamAnalytics;
 }
+
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 export function MovesCoveragePanel({ analytics }: MovesCoveragePanelProps) {
   const { movesCoverage } = analytics;
@@ -16,50 +18,41 @@ export function MovesCoveragePanel({ analytics }: MovesCoveragePanelProps) {
   const covered = POKEMON_TYPES.length - gaps.length;
 
   return (
-    <Panel label="MOVES COVERAGE" meta={`${covered}/${POKEMON_TYPES.length} TYPES`}>
-      <div className="p-4 flex flex-col gap-3">
-        <div className="grid grid-cols-3 gap-1.5">
+    <Panel label="Move coverage" meta={`${covered} of ${POKEMON_TYPES.length} types hit super-effectively`}>
+      <div className="flex flex-col gap-4 px-5 pb-5">
+        <ul className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
           {POKEMON_TYPES.map((type) => {
             const count = countByType[type];
             const isGap = count === 0;
             return (
-              <div
+              <li
                 key={type}
-                className={`flex items-center justify-between px-2 py-1 border ${
-                  isGap
-                    ? "border-alert/30 bg-alert/5"
-                    : "border-hairline bg-void"
+                className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm ${
+                  isGap ? "bg-void text-fg-muted" : "text-fg"
                 }`}
               >
-                <TypeBadge type={type} size="xs" />
-                <span
-                  className={`mono text-[11px] tabular-nums ml-1 ${
-                    isGap
-                      ? "text-alert"
-                      : count >= 3
-                      ? "text-accent"
-                      : "text-fg-dim"
-                  }`}
-                >
-                  {isGap ? "—" : `×${count}`}
+                <TypeIcon type={type} size={18} className={isGap ? "opacity-35 grayscale" : ""} />
+                <span className="min-w-0 flex-1 truncate">{cap(type)}</span>
+                <span className={`mono text-caption ${isGap ? "" : "font-medium"}`}>
+                  {isGap ? "–" : `${count}`}
                 </span>
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
 
         {totalOffensiveMoves === 0 ? (
-          <div className="mono text-[12px] tracking-wider uppercase px-3 py-2 border border-warn/30 bg-warn/5 text-warn">
-            ! No offensive moves selected yet.
-          </div>
+          <p className="rounded-xl bg-void px-3 py-2.5 text-sm text-fg-muted">
+            Pick some attacking moves to see what your team can hit.
+          </p>
         ) : gaps.length > 0 ? (
-          <div className="mono text-[12px] tracking-wider uppercase px-3 py-2 border border-warn/30 bg-warn/5 text-warn">
-            ! {gaps.length} type{gaps.length > 1 ? "s" : ""} with no super-effective coverage.
-          </div>
+          <p className="rounded-xl bg-warn/5 px-3 py-2.5 text-sm text-warn">
+            Nothing on your team hits {gaps.map(cap).join(", ")} super-effectively.
+          </p>
         ) : (
-          <div className="mono text-[12px] tracking-wider uppercase px-3 py-2 border border-accent/20 bg-accent/5 text-accent">
-            ✓ Full type coverage across all {POKEMON_TYPES.length} types.
-          </div>
+          <p className="rounded-xl bg-accent/5 px-3 py-2.5 text-sm text-accent">
+            Your moves hit every type super-effectively.
+          </p>
         )}
       </div>
     </Panel>

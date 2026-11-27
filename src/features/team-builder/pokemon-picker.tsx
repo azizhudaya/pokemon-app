@@ -10,6 +10,7 @@ import {
 import { usePokemonIndex } from "@/features/pokemon-data/hooks";
 import { useDebouncedValue } from "@/components/ui/hooks/use-debounced-value";
 import type { PokemonIndexEntry } from "@/types/pokemon";
+import { X } from "lucide-react";
 
 interface PokemonPickerProps {
   value: { id: number; name: string } | null;
@@ -84,12 +85,11 @@ export function PokemonPicker({ value, onSelect }: PokemonPickerProps) {
   };
 
   const displayValue = value ? toDisplay(value.name) : "";
-  const placeholder = isLoading ? "LOADING INDEX..." : "SEARCH POKÉMON...";
+  const placeholder = isLoading ? "Loading Pokédex…" : isError ? "Pokédex unavailable" : "Choose a Pokémon";
 
   return (
     <div className="relative">
-      <div className="flex items-center gap-2 border border-hairline bg-void px-3 py-2">
-        <span className="label mono text-fg-muted shrink-0">&gt;</span>
+      <div className="group -mx-2 flex items-center gap-2 rounded-xl border border-transparent px-2 py-1 transition-colors hover:border-hairline-strong focus-within:border-fg focus-within:bg-panel">
         <input
           ref={inputRef}
           type="text"
@@ -107,7 +107,7 @@ export function PokemonPicker({ value, onSelect }: PokemonPickerProps) {
           aria-expanded={open}
           aria-controls={listboxId}
           aria-autocomplete="list"
-          className="mono w-full bg-transparent text-fg text-sm outline-none placeholder:text-fg-muted uppercase tracking-wider"
+          className="w-full min-w-0 bg-transparent text-feature font-semibold tracking-snug text-fg outline-none placeholder:font-medium placeholder:text-fg-muted"
           role="combobox"
         />
         {value ? (
@@ -117,10 +117,10 @@ export function PokemonPicker({ value, onSelect }: PokemonPickerProps) {
               onSelect(null);
               setRawQuery("");
             }}
-            aria-label="Clear selection"
-            className="label text-fg-muted hover:text-alert transition-colors"
+            aria-label="Remove Pokémon"
+            className="flex size-7 shrink-0 items-center justify-center rounded-full text-fg-muted transition-colors hover:bg-void hover:text-fg"
           >
-            CLR
+            <X size={16} strokeWidth={2} aria-hidden />
           </button>
         ) : null}
       </div>
@@ -128,7 +128,7 @@ export function PokemonPicker({ value, onSelect }: PokemonPickerProps) {
         <ul
           id={listboxId}
           role="listbox"
-          className="absolute z-20 top-full left-0 right-0 mt-1 max-h-72 overflow-auto bg-panel-elev border border-hairline-strong animate-slide-up"
+          className="absolute z-20 top-full left-0 right-0 mt-1.5 max-h-72 overflow-auto rounded-xl border border-hairline bg-panel p-1 shadow-[0_12px_32px_rgba(0,0,0,0.08)] animate-slide-up"
         >
           {suggestions.map((entry, i) => (
             <li
@@ -138,12 +138,12 @@ export function PokemonPicker({ value, onSelect }: PokemonPickerProps) {
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => handleSelect(entry)}
               onMouseEnter={() => setActiveIndex(i)}
-              className={`mono text-sm px-3 py-1.5 cursor-pointer flex items-center justify-between ${
-                i === activeIndex ? "bg-hairline text-accent" : "text-fg-dim"
+              className={`flex cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-sm ${
+                i === activeIndex ? "bg-void text-fg" : "text-fg-dim"
               }`}
             >
-              <span className="uppercase tracking-wider">{entry.displayName}</span>
-              <span className="label text-fg-muted">#{String(entry.id).padStart(4, "0")}</span>
+              <span>{entry.displayName}</span>
+              <span className="mono text-caption text-fg-muted">#{entry.id}</span>
             </li>
           ))}
         </ul>

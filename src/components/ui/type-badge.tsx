@@ -1,74 +1,47 @@
 import type { PokemonType } from "@/types/pokemon";
-
-const TYPE_COLOR_VAR: Record<PokemonType, string> = {
-  normal: "var(--color-type-normal)",
-  fire: "var(--color-type-fire)",
-  water: "var(--color-type-water)",
-  electric: "var(--color-type-electric)",
-  grass: "var(--color-type-grass)",
-  ice: "var(--color-type-ice)",
-  fighting: "var(--color-type-fighting)",
-  poison: "var(--color-type-poison)",
-  ground: "var(--color-type-ground)",
-  flying: "var(--color-type-flying)",
-  psychic: "var(--color-type-psychic)",
-  bug: "var(--color-type-bug)",
-  rock: "var(--color-type-rock)",
-  ghost: "var(--color-type-ghost)",
-  dragon: "var(--color-type-dragon)",
-  dark: "var(--color-type-dark)",
-  steel: "var(--color-type-steel)",
-  fairy: "var(--color-type-fairy)",
-};
+import { TypeIcon, typeColorVar } from "./type-icon";
 
 interface TypeBadgeProps {
   type: PokemonType;
   size?: "xs" | "sm" | "md";
+  /** "filled": tinted pill with icon. "outline": icon and name only, for dense tables. */
   variant?: "filled" | "outline";
 }
 
-export function TypeBadge({ type, size = "sm", variant = "filled" }: TypeBadgeProps) {
-  const color = TYPE_COLOR_VAR[type];
+const SIZES = {
+  xs: { icon: 14, text: "text-[11px]", pad: "py-0.5 pl-0.5 pr-2 gap-1" },
+  sm: { icon: 16, text: "text-[12px]", pad: "py-0.5 pl-0.5 pr-2.5 gap-1.5" },
+  md: { icon: 20, text: "text-[13px]", pad: "py-1 pl-1 pr-3 gap-1.5" },
+} as const;
 
-  const sizeClasses = {
-    xs: "text-[11px] px-1.5 py-0.5 tracking-widest",
-    sm: "text-[12px] px-2 py-1 tracking-widest",
-    md: "text-[13px] px-2.5 py-1.5 tracking-widest",
-  };
+function typeName(type: PokemonType): string {
+  return type.charAt(0).toUpperCase() + type.slice(1);
+}
+
+export function TypeBadge({ type, size = "sm", variant = "filled" }: TypeBadgeProps) {
+  const s = SIZES[size];
+  const name = typeName(type);
 
   if (variant === "outline") {
     return (
-      <span
-        aria-label={`${type} type`}
-        className={`mono inline-flex items-center uppercase font-medium ${sizeClasses[size]}`}
-        style={{
-          color,
-          border: `1px solid ${color}`,
-          background: "transparent",
-          borderRadius: 2,
-        }}
-      >
-        {type}
+      <span className={`inline-flex items-center gap-1.5 font-medium text-fg ${s.text}`}>
+        <TypeIcon type={type} size={s.icon} />
+        {name}
       </span>
     );
   }
 
   return (
     <span
-      aria-label={`${type} type`}
-      className={`mono inline-flex items-center uppercase font-medium ${sizeClasses[size]}`}
-      style={{
-        color: "#0a0b0f",
-        background: color,
-        border: `1px solid ${color}`,
-        borderRadius: 2,
-      }}
+      className={`inline-flex items-center rounded-full font-medium text-fg ${s.text} ${s.pad}`}
+      style={{ background: `color-mix(in srgb, ${typeColorVar(type)} 16%, white)` }}
     >
-      {type}
+      <TypeIcon type={type} size={s.icon} />
+      {name}
     </span>
   );
 }
 
 export function getTypeColorVar(type: PokemonType): string {
-  return TYPE_COLOR_VAR[type];
+  return typeColorVar(type);
 }

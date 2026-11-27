@@ -18,16 +18,16 @@ export function AbilitySelect({ value, abilities, onChange }: AbilitySelectProps
   }, [abilities, value, onChange]);
 
   const options = useMemo(() => [
-    { value: "", label: "— Select —" },
+    { value: "", label: "No ability" },
     ...abilities.map((ability) => ({
       value: ability.name,
-      label: `${ability.displayName}${ability.isHidden ? " (H)" : ""}`,
+      label: `${ability.displayName}${ability.isHidden ? " (hidden)" : ""}`,
     })),
   ], [abilities]);
 
   return (
     <SearchableSelect
-      label="ABILITY"
+      label="Ability"
       value={value ?? ""}
       options={options}
       onChange={(next) => onChange(next || null)}
