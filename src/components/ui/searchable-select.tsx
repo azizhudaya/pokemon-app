@@ -73,14 +73,20 @@ export function SearchableSelect({
     [onChange],
   );
 
+  // Only keyboard moves scroll the list; scrolling on hover would make it creep.
+  const moveHighlight = (next: number) => {
+    setHighlightedIndex(next);
+    document.getElementById(`${listboxId}-opt-${next}`)?.scrollIntoView({ block: "nearest" });
+  };
+
   const handleKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "ArrowDown") {
       e.preventDefault();
       setOpen(true);
-      setHighlightedIndex((i) => Math.min(i + 1, filteredOptions.length - 1));
+      moveHighlight(Math.max(Math.min(highlightedIndex + 1, filteredOptions.length - 1), 0));
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
-      setHighlightedIndex((i) => Math.max(i - 1, 0));
+      moveHighlight(Math.max(highlightedIndex - 1, 0));
     } else if (e.key === "Enter") {
       if (filteredOptions[highlightedIndex]) {
         e.preventDefault();
@@ -120,7 +126,10 @@ export function SearchableSelect({
               setRawQuery(e.target.value);
               setOpen(true);
             }}
-            onFocus={() => setOpen(true)}
+            onFocus={() => {
+              setHighlightedIndex(0);
+              setOpen(true);
+            }}
             onBlur={() => window.setTimeout(() => setOpen(false), 120)}
             onKeyDown={handleKey}
             placeholder={placeholder}
@@ -146,6 +155,8 @@ export function SearchableSelect({
           <ul
             id={listboxId}
             role="listbox"
+            // Pressing an option or dragging the scrollbar must not blur the input.
+            onMouseDown={(e) => e.preventDefault()}
             className="absolute z-20 top-full left-0 right-0 mt-1.5 max-h-60 overflow-auto rounded-xl border border-hairline bg-panel p-1 shadow-[0_12px_32px_rgba(0,0,0,0.08)] animate-slide-up"
           >
             {filteredOptions.length === 0 ? (

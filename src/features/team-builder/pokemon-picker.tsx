@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  memo,
   useCallback,
   useId,
   useMemo,
@@ -17,8 +18,6 @@ interface PokemonPickerProps {
   onSelect: (payload: { id: number; name: string } | null) => void;
 }
 
-const MAX_SUGGESTIONS = 12;
-
 export function PokemonPicker({ value, onSelect }: PokemonPickerProps) {
   const { data: index, isLoading, isError } = usePokemonIndex();
   const [rawQuery, setRawQuery] = useState("");
@@ -32,18 +31,15 @@ export function PokemonPicker({ value, onSelect }: PokemonPickerProps) {
   const suggestions = useMemo(() => {
     if (!index) return [];
     const normalized = debouncedQuery.trim().toLowerCase();
-    if (!normalized) {
-      return index.slice(0, MAX_SUGGESTIONS);
-    }
-    const matches: PokemonIndexEntry[] = [];
-    for (const entry of index) {
-      if (entry.name.includes(normalized)) {
-        matches.push(entry);
-        if (matches.length === MAX_SUGGESTIONS) break;
-      }
-    }
-    return matches;
+    if (!normalized) return index;
+    return index.filter((entry) => entry.name.includes(normalized));
   }, [index, debouncedQuery]);
+
+  // Only keyboard moves scroll the list; scrolling on hover would make it creep.
+  const moveActive = (next: number) => {
+    setActiveIndex(next);
+    document.getElementById(`${listboxId}-opt-${next}`)?.scrollIntoView({ block: "nearest" });
+  };
 
   // Reset highlight when the query changes. This is the idiomatic "reset-state-
   // on-prop-change" pattern from the React docs; cheaper than a useEffect
@@ -68,10 +64,10 @@ export function PokemonPicker({ value, onSelect }: PokemonPickerProps) {
     if (event.key === "ArrowDown") {
       event.preventDefault();
       setOpen(true);
-      setActiveIndex((prev) => Math.min(prev + 1, suggestions.length - 1));
+      moveActive(Math.max(Math.min(activeIndex + 1, suggestions.length - 1), 0));
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
-      setActiveIndex((prev) => Math.max(prev - 1, 0));
+      moveActive(Math.max(activeIndex - 1, 0));
     } else if (event.key === "Enter") {
       if (suggestions[activeIndex]) {
         event.preventDefault();
@@ -98,7 +94,11 @@ export function PokemonPicker({ value, onSelect }: PokemonPickerProps) {
             setRawQuery(e.target.value);
             setOpen(true);
           }}
-          onFocus={() => setOpen(true)}
+          onFocus={() => {
+            // The list reopens at the top, so the highlight starts there too.
+            setActiveIndex(0);
+            setOpen(true);
+          }}
           onBlur={() => window.setTimeout(() => setOpen(false), 120)}
           onKeyDown={handleKey}
           placeholder={placeholder}
@@ -107,6 +107,9 @@ export function PokemonPicker({ value, onSelect }: PokemonPickerProps) {
           aria-expanded={open}
           aria-controls={listboxId}
           aria-autocomplete="list"
+          aria-activedescendant={
+            open && suggestions[activeIndex] ? `${listboxId}-opt-${activeIndex}` : undefined
+          }
           className="w-full min-w-0 bg-transparent text-feature font-semibold tracking-snug text-fg outline-none placeholder:font-medium placeholder:text-fg-muted"
           role="combobox"
         />
@@ -128,29 +131,62 @@ export function PokemonPicker({ value, onSelect }: PokemonPickerProps) {
         <ul
           id={listboxId}
           role="listbox"
+          // Pressing an option or dragging the scrollbar must not blur the input.
+          onMouseDown={(e) => e.preventDefault()}
           className="absolute z-20 top-full left-0 right-0 mt-1.5 max-h-72 overflow-auto rounded-xl border border-hairline bg-panel p-1 shadow-[0_12px_32px_rgba(0,0,0,0.08)] animate-slide-up"
         >
           {suggestions.map((entry, i) => (
-            <li
+            <PickerOption
               key={entry.id}
-              role="option"
-              aria-selected={i === activeIndex}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => handleSelect(entry)}
-              onMouseEnter={() => setActiveIndex(i)}
-              className={`flex cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-sm ${
-                i === activeIndex ? "bg-void text-fg" : "text-fg-dim"
-              }`}
-            >
-              <span>{entry.displayName}</span>
-              <span className="mono text-caption text-fg-muted">#{entry.id}</span>
-            </li>
+              id={`${listboxId}-opt-${i}`}
+              index={i}
+              entry={entry}
+              active={i === activeIndex}
+              onPick={handleSelect}
+              onHover={setActiveIndex}
+            />
           ))}
         </ul>
       ) : null}
     </div>
   );
 }
+
+interface PickerOptionProps {
+  id: string;
+  index: number;
+  entry: PokemonIndexEntry;
+  active: boolean;
+  onPick: (entry: PokemonIndexEntry) => void;
+  onHover: (index: number) => void;
+}
+
+// Memoised: the list holds the whole Pokédex, and a hover should only
+// re-render the two rows whose highlight changed.
+const PickerOption = memo(function PickerOption({
+  id,
+  index,
+  entry,
+  active,
+  onPick,
+  onHover,
+}: PickerOptionProps) {
+  return (
+    <li
+      id={id}
+      role="option"
+      aria-selected={active}
+      onClick={() => onPick(entry)}
+      onMouseEnter={() => onHover(index)}
+      className={`flex cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-sm ${
+        active ? "bg-void text-fg" : "text-fg-dim"
+      }`}
+    >
+      <span>{entry.displayName}</span>
+      <span className="mono text-caption text-fg-muted">#{entry.id}</span>
+    </li>
+  );
+});
 
 function toDisplay(name: string): string {
   return name

@@ -146,9 +146,13 @@ body {
   color: #1d1d1f;
 }
 
-:where(button, a, input, select, textarea, [role="button"], [tabindex]):focus-visible {
-  outline: 2px solid var(--fill);
-  outline-offset: 2px;
+/* Keyboard focus ring. Kept in @layer base so that utilities such as
+   outline-none win on inputs whose wrapper already shows focus. */
+@layer base {
+  :where(button, a, input, select, textarea, [role="button"], [tabindex]):focus-visible {
+    outline: 2px solid var(--fill);
+    outline-offset: 2px;
+  }
 }
 
 /* ===================================================================
@@ -287,6 +291,10 @@ body {
   .field:focus {
     border-color: var(--ink);
     background: var(--surface);
+  }
+  /* A field shows focus with its ink border, not a second ring. */
+  .field:focus-visible {
+    outline: none;
   }
   .field::placeholder {
     color: var(--mute);
