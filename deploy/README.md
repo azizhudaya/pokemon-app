@@ -1,34 +1,56 @@
 # Deploying vgc-web
 
-Live at **https://app.afhs.my.id/vgc/**, on the shared afh-infra VPS (`ssh vps`).
+Live at **https://app.afhs.my.id/vgc/**, on the shared afh-infra VPS.
 It's a static export served by unprivileged nginx (~3 MB RAM, 48 MB limit).
+
+**Releases go through CI/CD only.** Push to `main` and `.github/workflows/deploy.yml` runs:
+
+```
+test (tsc · lint · jest) → image (linux/amd64 → ghcr.io/azizhudaya/vgc-web:<sha>) → deploy → smoke test
+```
+
+Pull requests run `test` only. Never build on the VPS (a Next build peaks at 1–1.5 GB, shortlink
+PRD CD-01), and never ship images or compose files to it by hand (global rule 2).
 
 | Piece | Where |
 |---|---|
-| Image | `ghcr.io/azizhudaya/vgc-web:<tag>`, built off-host, loaded with `docker load` |
-| Compose | `/srv/vgc/docker-compose.yml` (copy of `../docker-compose.yml`), tag in `/srv/vgc/.env` (`GIT_SHA=`) |
+| Image | `ghcr.io/azizhudaya/vgc-web:<git sha>`, plus `:main` |
+| Server side | `/srv/vgc/`: `docker-compose.yml` and `.env` (`GIT_SHA=`), both written by `vps-deploy.sh` |
 | Route | `afh-infra/Caddyfile`, `@vgc path /vgc /vgc/*` on `app.afhs.my.id` → `vgc-web:8080` |
 | Registry | `afh-infra/docs/NETWORKS.md` |
-| Shorten | shortlink API `OWN_URL_ALLOW_PREFIXES=app.afhs.my.id/vgc/` (shortlink branch `vgc-share-links`) |
+| Shorten | shortlink API `OWN_URL_ALLOW_PREFIXES=app.afhs.my.id/vgc/` |
 
-## Release
+## How the deploy step works
 
-Never build on the VPS: a Next build peaks at 1–1.5 GB (shortlink PRD CD-01).
+The pipeline connects with an SSH key that the VPS pins to one script, `/srv/vgc/vps-deploy.sh`
+(source: `deploy/vps-deploy.sh`), via `command="…",restrict` in `authorized_keys`. That key can't open a
+shell, forward ports or run anything else. The script:
 
-```bash
-TAG=$(date +%Y%m%d)-1
-# Docker CLI lacks the buildx link on this Mac; call the plugin directly.
-/opt/homebrew/lib/docker/cli-plugins/docker-buildx build --platform linux/amd64 --load \
-  -t ghcr.io/azizhudaya/vgc-web:$TAG .
-docker save ghcr.io/azizhudaya/vgc-web:$TAG | gzip | ssh vps 'gunzip | docker load'
-scp docker-compose.yml vps:/srv/vgc/docker-compose.yml
-ssh vps "cd /srv/vgc && echo GIT_SHA=$TAG > .env && docker compose up -d"
-```
+1. accepts only a 40-character git SHA as the tag;
+2. validates the incoming `docker-compose.yml` before touching anything live;
+3. logs in to GHCR with the job's short-lived `GITHUB_TOKEN` (logged out on exit), pulls, and runs
+   `up --wait` until the healthcheck passes;
+4. on failure, restores the previous compose file and tag and restarts the old release.
 
-Verify: `curl -sI https://app.afhs.my.id/vgc/champions/` → 200 with a `content-security-policy` header.
+## One-time setup (done by the owner)
 
-**Rollback:** set the previous tag in `/srv/vgc/.env` and run `docker compose up -d`. Old images stay
-on the host until pruned.
+Until these are in place, the `deploy` job is skipped and CI only tests and publishes images.
+
+1. **Key pair for CI**, on your machine:
+   `ssh-keygen -t ed25519 -N '' -C vgc-ci -f vgc-ci`
+2. **On the VPS**: copy `deploy/vps-deploy.sh` to `/srv/vgc/vps-deploy.sh` (`chmod 755`), then add this
+   line to `~ubuntu/.ssh/authorized_keys`:
+   `command="/srv/vgc/vps-deploy.sh",restrict <contents of vgc-ci.pub>`
+3. **GitHub → pokemon-app → Settings**:
+   - Environments: create `production`. Optionally add yourself as a required reviewer, which gives
+     each deploy a manual approval gate.
+   - Secrets: `VPS_HOST` = `43.157.251.14`, `VPS_USER` = `ubuntu`, `VPS_SSH_KEY` = contents of `vgc-ci`,
+     `VPS_KNOWN_HOSTS` = output of `ssh-keyscan -t ed25519 43.157.251.14`.
+   - Variables: `DEPLOY_ENABLED` = `true`.
+4. Delete the local `vgc-ci` private key, then re-run the latest `ci-cd` workflow on `main`.
+
+**Rollback:** revert the bad commit on `main` and push. The pipeline redeploys the previous code as a new
+release.
 
 ## CSP
 
@@ -40,17 +62,3 @@ add it to the policy there. Known, intentionally blocked:
   `https://static.cloudflareinsights.com` (script-src) and `https://cloudflareinsights.com`
   (connect-src) if you want those stats.
 - **zod's `new Function` probe:** caught by zod, which falls back to non-JIT validation.
-
-## Caddy gotcha
-
-The Caddyfile is a single-file bind mount. `git pull` replaces the file's inode, so the running container
-keeps the old one, and `caddy reload` won't see the change. After pulling infra changes, validate and
-then `docker restart caddy` (~2 s blip for every host):
-
-```bash
-docker run --rm -e ACME_EMAIL=x@example.com -v /srv/infra/Caddyfile:/etc/caddy/Caddyfile:ro \
-  caddy:2.8-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
-docker restart caddy
-```
-
-Mounting the directory instead (`./caddy-conf:/etc/caddy`) would make graceful `caddy reload` work.

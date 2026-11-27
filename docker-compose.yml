@@ -1,7 +1,7 @@
 # vgc-web: the VGC Analyzer static site, served at app.afhs.my.id/vgc/.
 #
-# Deploy dir on the VPS: /srv/vgc. The image is built off-host (never on the
-# VPS) and loaded with `docker load`; see deploy/README.md.
+# Deploy dir on the VPS: /srv/vgc. Deployed only by the CI/CD pipeline
+# (.github/workflows/deploy.yml → /srv/vgc/vps-deploy.sh); see deploy/README.md.
 #
 # Platform rules (registry: afh-infra/docs/NETWORKS.md):
 #   - `edge` is owned by afh-infra; declared external, never created here.
