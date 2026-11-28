@@ -26,8 +26,8 @@ export function BuilderShell({ gameMode }: BuilderShellProps) {
   const analyticsHidden = useUiStore((state) => state.analyticsHidden);
 
   const mainGridClass = analyticsHidden
-    ? "flex-1 max-w-[1600px] w-full mx-auto px-4 md:px-6 py-6 grid grid-cols-1 gap-6"
-    : "flex-1 max-w-[1600px] w-full mx-auto px-4 md:px-6 py-6 grid grid-cols-1 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-6";
+    ? "flex-1 max-w-[1600px] w-full mx-auto px-4 md:px-6 py-6 lg:py-4 grid grid-cols-1 gap-6"
+    : "flex-1 max-w-[1600px] w-full mx-auto px-4 md:px-6 py-6 lg:py-4 grid grid-cols-1 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-6";
 
   return (
     <GameModeProvider mode={gameMode}>

@@ -46,5 +46,9 @@ export function useSlotDetails(index: number) {
     ? items.find((i) => i.id === slot.item)?.displayName ?? humanizeSlug(slot.item)
     : null;
 
-  return { slot, gameMode, species, speciesQuery, isMega: Boolean(megaForm), types, baseStats, abilityName, itemName };
+  const baseName = species?.displayName ?? (slot.speciesName ? humanizeSlug(slot.speciesName) : "");
+  const suffix = megaForm?.megaStoneId.match(/-([xy])$/)?.[1].toUpperCase();
+  const displayName = megaForm ? ["Mega", baseName, suffix].filter(Boolean).join(" ") : baseName;
+
+  return { slot, gameMode, species, speciesQuery, isMega: Boolean(megaForm), displayName, types, baseStats, abilityName, itemName };
 }

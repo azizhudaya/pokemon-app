@@ -18,13 +18,19 @@ interface TypeIconProps {
   /** Accessible name; omit when a visible label sits next to the icon. */
   title?: string;
   className?: string;
+  /**
+   * Draw only the white symbol, for use on a coloured background. Detail
+   * shapes that normally match the disc are painted this colour instead.
+   */
+  glyphOn?: string;
 }
 
-export function TypeIcon({ type, size = 20, title, className = "" }: TypeIconProps) {
-  const { shapes } = TYPE_ICON_DATA[type];
+export function TypeIcon({ type, size = 20, title, className = "", glyphOn }: TypeIconProps) {
+  const all = TYPE_ICON_DATA[type].shapes;
+  const shapes = glyphOn ? all.filter((s) => !(s.el === "circle" && s.r === 128)) : all;
   return (
     <svg
-      viewBox="0 0 256 256"
+      viewBox={glyphOn ? "30 30 196 196" : "0 0 256 256"}
       width={size}
       height={size}
       role={title ? "img" : undefined}
@@ -33,7 +39,7 @@ export function TypeIcon({ type, size = 20, title, className = "" }: TypeIconPro
       className={`shrink-0 ${className}`}
     >
       {shapes.map((shape, i) => {
-        const fill = shape.paint === "glyph" ? "#ffffff" : shape.paint;
+        const fill = shape.paint === "glyph" ? "#ffffff" : glyphOn ?? shape.paint;
         return shape.el === "circle" ? (
           <circle key={i} cx={shape.cx} cy={shape.cy} r={shape.r} fill={fill} />
         ) : (

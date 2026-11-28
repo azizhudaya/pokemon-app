@@ -54,20 +54,13 @@ export function TeamBuilder() {
   }, [editingSlot, setEditingSlot]);
 
   const gridClass = analyticsHidden
-    ? "grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3"
-    : "grid grid-cols-1 gap-3 md:grid-cols-2";
+    ? "grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3"
+    : "grid grid-cols-1 gap-2.5 md:grid-cols-2";
 
   return (
-    <section aria-label="Team builder" className="flex flex-col gap-4">
-      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-        <div>
-          <h1 className="text-title font-semibold leading-tight tracking-title text-fg">Your team</h1>
-          <p className="mt-1 text-body text-fg-muted">
-            <span className="mono">{filledCount}</span> of <span className="mono">{TEAM_SIZE}</span> Pokémon
-            {" for "}
-            {gameMode === "champions" ? "Pokémon Champions" : "Scarlet & Violet"}
-          </p>
-        </div>
+    <section aria-label="Team builder" className="flex flex-col gap-2.5">
+      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <h1 className="text-title font-semibold leading-tight tracking-title text-fg">Your team</h1>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => setTemplatesOpen(true)} className="btn">
             Start from a template
@@ -108,13 +101,20 @@ export function TeamBuilder() {
 
       {editingSlot === null ? (
         <>
-          <div className="seg self-start" role="tablist" aria-label="Card details">
-            <button type="button" role="tab" aria-selected={rosterView === "moves"} onClick={() => setRosterView("moves")}>
-              Moves &amp; more
-            </button>
-            <button type="button" role="tab" aria-selected={rosterView === "stats"} onClick={() => setRosterView("stats")}>
-              Stats
-            </button>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="seg" role="tablist" aria-label="Card details">
+              <button type="button" role="tab" aria-selected={rosterView === "moves"} onClick={() => setRosterView("moves")}>
+                Moves &amp; more
+              </button>
+              <button type="button" role="tab" aria-selected={rosterView === "stats"} onClick={() => setRosterView("stats")}>
+                Stats
+              </button>
+            </div>
+            <p className="text-caption text-fg-muted">
+              <span className="mono">{filledCount}</span> of <span className="mono">{TEAM_SIZE}</span> Pokémon
+              {" for "}
+              {gameMode === "champions" ? "Pokémon Champions" : "Scarlet & Violet"}
+            </p>
           </div>
           <div className={gridClass}>
             {Array.from({ length: TEAM_SIZE }).map((_, i) => (
