@@ -123,6 +123,7 @@
   --ease-apple: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+
 /* ===================================================================
    Base
    =================================================================== */
@@ -222,7 +223,8 @@ body {
     border-color: var(--ink);
   }
   .btn:active {
-    transform: scale(0.98);
+    transform: scale(0.97);
+    transition-duration: 100ms;
   }
   .btn:disabled {
     opacity: 0.5;

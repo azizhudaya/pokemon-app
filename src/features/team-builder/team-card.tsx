@@ -3,13 +3,14 @@
 import { Plus } from "lucide-react";
 import { useMoves } from "@/features/pokemon-data/hooks";
 import { TypeIcon, typeColorVar } from "@/components/ui/type-icon";
-import { solidTypeColor } from "@/components/ui/type-color";
+import { textOnType, typeHex } from "@/components/ui/type-color";
 import { humanizeSlug } from "@/lib/pokeapi/display";
 import { natureMultiplierFor } from "@/lib/stat-calc";
 import { statSystemFor } from "@/lib/stat-system";
 import type { RosterView } from "@/store/ui-store";
 import type { PokemonType, StatKey } from "@/types/pokemon";
-import { useSlotDetails } from "./use-slot-details";
+import { useDefaultAbility, useSlotDetails } from "./use-slot-details";
+import { CARD_MOTION, CROSSFADE, GROUP_HOVER_ZOOM } from "@/components/ui/motion";
 
 interface TeamCardProps {
   index: number;
@@ -31,6 +32,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function TeamCard({ index, view, onEdit }: TeamCardProps) {
   const details = useSlotDetails(index);
+  useDefaultAbility(index);
   const { slot, species, types, displayName } = details;
 
   if (slot.speciesId === null) {
@@ -38,7 +40,7 @@ export function TeamCard({ index, view, onEdit }: TeamCardProps) {
       <button
         type="button"
         onClick={() => onEdit(index)}
-        className="flex min-h-[164px] items-center justify-center gap-2 rounded-3xl border border-dashed border-hairline-strong text-sm font-medium text-fg-muted transition-colors duration-200 hover:border-fg hover:text-fg"
+        className={`flex min-h-[164px] cursor-pointer touch-manipulation items-center justify-center gap-2 rounded-3xl border border-dashed border-hairline-strong text-sm font-medium text-fg-muted hover:text-fg ${CARD_MOTION}`}
       >
         <Plus size={16} strokeWidth={2} aria-hidden />
         Add Pokémon
@@ -53,11 +55,11 @@ export function TeamCard({ index, view, onEdit }: TeamCardProps) {
   return (
     <article
       aria-label={displayName}
-      className="@container relative flex min-h-[164px] flex-col gap-2 rounded-3xl border border-hairline bg-panel p-3 transition-colors duration-200 hover:border-fg"
+      className={`group @container relative flex min-h-[164px] flex-col gap-2 rounded-3xl border border-hairline bg-panel p-3 ${CARD_MOTION}`}
     >
       <header className="flex items-center gap-3">
         <span
-          className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border"
+          className={`flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border ${GROUP_HOVER_ZOOM}`}
           style={{ background: tint(10), borderColor: tint(30) }}
         >
           {species?.spriteUrl ? (
@@ -91,28 +93,32 @@ export function TeamCard({ index, view, onEdit }: TeamCardProps) {
 
       <div className="h-px bg-hairline" aria-hidden />
 
-      {view === "moves" ? <MovesFace moves={slot.moves} /> : <StatsFace index={index} />}
+      {/* Crossfade when the Moves / Stats tab changes. */}
+      <div key={view} className={CROSSFADE}>
+        {view === "moves" ? <MovesFace moves={slot.moves} /> : <StatsFace index={index} />}
+      </div>
 
       {/* Covers the card, so the whole surface opens the editor. */}
       <button
         type="button"
         onClick={() => onEdit(index)}
         aria-label={`Edit ${displayName}`}
-        className="absolute inset-0 cursor-pointer rounded-3xl"
+        className="absolute inset-0 cursor-pointer touch-manipulation rounded-3xl"
       />
     </article>
   );
 }
 
 function TypePill({ type }: { type: PokemonType }) {
-  const color = solidTypeColor(type);
+  const color = typeHex(type);
+  const ink = textOnType(type);
   return (
     <span
       title={cap(type)}
-      className="inline-flex h-5 min-w-5 items-center justify-center gap-1 rounded-full px-1 text-[11px] font-semibold text-white @min-[24rem]:pl-1.5 @min-[24rem]:pr-2"
-      style={{ background: color }}
+      className="inline-flex h-5 min-w-5 items-center justify-center gap-1 rounded-full px-1 text-[11px] font-semibold @min-[24rem]:pl-1.5 @min-[24rem]:pr-2"
+      style={{ background: color, color: ink }}
     >
-      <TypeIcon type={type} size={11} glyphOn={color} />
+      <TypeIcon type={type} size={11} glyphOn={color} glyphColor={ink} />
       {/* Icon only on narrow cards, so the name keeps its room. */}
       <span className="sr-only @min-[24rem]:not-sr-only">{cap(type)}</span>
     </span>

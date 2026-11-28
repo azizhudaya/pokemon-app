@@ -11,14 +11,14 @@ interface AbilitySelectProps {
 }
 
 export function AbilitySelect({ value, abilities, onChange }: AbilitySelectProps) {
+  // Every Pokémon has an ability: default to its first one.
   useEffect(() => {
-    if (abilities.length === 1 && !value) {
+    if (abilities.length > 0 && !value) {
       onChange(abilities[0].name);
     }
   }, [abilities, value, onChange]);
 
   const options = useMemo(() => [
-    { value: "", label: "No ability" },
     ...abilities.map((ability) => ({
       value: ability.name,
       label: `${ability.displayName}${ability.isHidden ? " (hidden)" : ""}`,
@@ -28,6 +28,7 @@ export function AbilitySelect({ value, abilities, onChange }: AbilitySelectProps
   return (
     <SearchableSelect
       label="Ability"
+      clearable={false}
       value={value ?? ""}
       options={options}
       onChange={(next) => onChange(next || null)}

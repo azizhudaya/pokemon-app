@@ -1,14 +1,21 @@
-import { contrastWithWhite, solidTypeColor } from "./type-color";
+import { contrastRatio, textOnType, typeHex } from "./type-color";
 import { POKEMON_TYPES } from "@/types/pokemon";
 
-describe("solidTypeColor", () => {
-  it("gives every type a background that carries white text (4.5:1)", () => {
+describe("type colours", () => {
+  it("uses one colour per type: the icon's disc colour", () => {
+    expect(typeHex("electric")).toBe("#dfbc28");
+    expect(typeHex("fire")).toBe("#e4613e");
+  });
+
+  it("picks pill text that stays readable on every type (4.5:1)", () => {
     for (const type of POKEMON_TYPES) {
-      expect({ type, ok: contrastWithWhite(solidTypeColor(type)) >= 4.5 }).toEqual({ type, ok: true });
+      const ratio = contrastRatio(typeHex(type), textOnType(type));
+      expect({ type, ok: ratio >= 4.5 }).toEqual({ type, ok: true });
     }
   });
 
-  it("leaves already dark colours untouched", () => {
-    expect(solidTypeColor("ghost")).toBe("#6f4570");
+  it("puts dark text on light types and white on dark ones", () => {
+    expect(textOnType("electric")).toBe("#1d1d1f");
+    expect(textOnType("ghost")).toBe("#ffffff");
   });
 });

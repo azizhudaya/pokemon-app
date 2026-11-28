@@ -1,6 +1,7 @@
 "use client";
 
-import { useRosterSlot } from "@/store/team-store";
+import { useEffect } from "react";
+import { useRosterSlot, useTeamStore } from "@/store/team-store";
 import { useGameMode } from "@/store/game-mode-context";
 import { useSpecies } from "@/features/pokemon-data/hooks";
 import { isCompatible } from "@/lib/game-mode/mega-evolution-map";
@@ -9,6 +10,17 @@ import { CHAMPIONS_ITEMS } from "@/lib/game-mode/champions-items";
 import { SV_ITEMS } from "@/lib/game-mode/sv-items";
 import { humanizeSlug } from "@/lib/pokeapi/display";
 import type { BaseStats, PokemonType } from "@/types/pokemon";
+
+/** Gives a slot its species' first ability when none is set yet. */
+export function useDefaultAbility(index: number) {
+  const slot = useRosterSlot(index);
+  const setAbility = useTeamStore((state) => state.setAbility);
+  const species = useSpecies(slot.speciesId).data;
+  const first = species?.abilities[0]?.name;
+  useEffect(() => {
+    if (slot.speciesId !== null && !slot.ability && first) setAbility(index, first);
+  }, [index, slot.speciesId, slot.ability, first, setAbility]);
+}
 
 /**
  * Everything a read-only view of one team slot needs: the species, its

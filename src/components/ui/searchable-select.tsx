@@ -29,6 +29,8 @@ interface Props {
   disabled?: boolean;
   /** Shown inside the field before the text, e.g. a type icon. */
   leading?: React.ReactNode;
+  /** Show the × that empties the field. Off for values that must always be set. */
+  clearable?: boolean;
 }
 
 export function SearchableSelect({
@@ -40,6 +42,7 @@ export function SearchableSelect({
   emptyMessage = "No matches",
   disabled = false,
   leading,
+  clearable = true,
 }: Props) {
   const id = useId();
   const listboxId = useId();
@@ -135,7 +138,7 @@ export function SearchableSelect({
             placeholder={placeholder}
             className="w-full bg-transparent px-3 py-2 text-sm text-fg outline-none placeholder:text-fg-muted disabled:text-fg-muted disabled:cursor-not-allowed"
           />
-          {value ? (
+          {value && clearable ? (
             <button
               type="button"
               tabIndex={-1}

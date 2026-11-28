@@ -23,9 +23,11 @@ interface TypeIconProps {
    * shapes that normally match the disc are painted this colour instead.
    */
   glyphOn?: string;
+  /** Glyph colour when drawn on a pill (`glyphOn`); defaults to white. */
+  glyphColor?: string;
 }
 
-export function TypeIcon({ type, size = 20, title, className = "", glyphOn }: TypeIconProps) {
+export function TypeIcon({ type, size = 20, title, className = "", glyphOn, glyphColor = "#ffffff" }: TypeIconProps) {
   const all = TYPE_ICON_DATA[type].shapes;
   const shapes = glyphOn ? all.filter((s) => !(s.el === "circle" && s.r === 128)) : all;
   return (
@@ -39,7 +41,7 @@ export function TypeIcon({ type, size = 20, title, className = "", glyphOn }: Ty
       className={`shrink-0 ${className}`}
     >
       {shapes.map((shape, i) => {
-        const fill = shape.paint === "glyph" ? "#ffffff" : glyphOn ?? shape.paint;
+        const fill = shape.paint === "glyph" ? (glyphOn ? glyphColor : "#ffffff") : glyphOn ?? shape.paint;
         return shape.el === "circle" ? (
           <circle key={i} cx={shape.cx} cy={shape.cy} r={shape.r} fill={fill} />
         ) : (
