@@ -1,10 +1,7 @@
-import {
-  applyItemSpeedModifier,
-  calculateStat,
-  natureMultiplierFor,
-} from "@/lib/stat-calc";
+import { applyItemSpeedModifier } from "@/lib/stat-calc";
+import { statSystemFor } from "@/lib/stat-system";
 import type { PokemonSpecies, PokemonType } from "@/types/pokemon";
-import type { TeamSlot } from "@/types/team";
+import type { GameMode, TeamSlot } from "@/types/team";
 import { META_THREATS } from "@/data/meta-threats";
 
 export interface SpeedRow {
@@ -25,19 +22,21 @@ export interface SpeedRow {
 export function buildSpeedTierData(
   roster: readonly TeamSlot[],
   speciesBySlot: readonly (PokemonSpecies | undefined)[],
+  gameMode: GameMode = "sv",
 ): SpeedRow[] {
+  const system = statSystemFor(gameMode);
   const teamRows: SpeedRow[] = [];
   for (let i = 0; i < roster.length; i += 1) {
     const slot = roster[i];
     const species = speciesBySlot[i];
     if (!slot.speciesId || !species) continue;
 
-    const natureMultiplier = natureMultiplierFor(slot.nature, "speed");
-    const rawSpeed = calculateStat(
+    const rawSpeed = system.computeStat(
+      "speed",
       species.baseStats.speed,
       slot.evs.speed,
+      slot.nature,
       slot.level,
-      natureMultiplier,
     );
     const adjusted = applyItemSpeedModifier(rawSpeed, slot.item);
 

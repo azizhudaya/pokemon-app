@@ -3,8 +3,16 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 
+export type RosterView = "moves" | "stats";
+
 interface UiState {
   analyticsHidden: boolean;
+  /** Which face the six team cards show. */
+  rosterView: RosterView;
+  /** Slot open in the editor; null shows the whole team. Not persisted. */
+  editingSlot: number | null;
+  setRosterView: (view: RosterView) => void;
+  setEditingSlot: (slot: number | null) => void;
   analyticsAutoCollapsedByViewport: boolean;
   toggleAnalyticsHidden: () => void;
   setAnalyticsHidden: (hidden: boolean) => void;
@@ -16,6 +24,11 @@ export const useUiStore = create<UiState>()(
     (set) => ({
       analyticsHidden: false,
       analyticsAutoCollapsedByViewport: false,
+      rosterView: "moves",
+      editingSlot: null,
+
+      setRosterView: (rosterView) => set({ rosterView }),
+      setEditingSlot: (editingSlot) => set({ editingSlot }),
 
       toggleAnalyticsHidden: () =>
         set((state) => ({
@@ -41,6 +54,12 @@ export const useUiStore = create<UiState>()(
       name: "vgc-analyzer:ui",
       storage: createJSONStorage(() => localStorage),
       version: 2,
+      // The open editor is per visit; only layout preferences persist.
+      partialize: (state) => ({
+        analyticsHidden: state.analyticsHidden,
+        analyticsAutoCollapsedByViewport: state.analyticsAutoCollapsedByViewport,
+        rosterView: state.rosterView,
+      }),
     },
   ),
 );

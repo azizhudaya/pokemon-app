@@ -5,6 +5,7 @@ import { persist, createJSONStorage } from "zustand/middleware";
 import type { PokemonType } from "@/types/pokemon";
 import type { EVPresetId, EVSpread, GameMode, Nature, TeamSlot } from "@/types/team";
 import { useGameMode } from "./game-mode-context";
+import { normalizeSlotForMode } from "@/lib/stat-system";
 
 export const TEAM_SIZE = 6;
 
@@ -48,6 +49,8 @@ export interface TeamState {
   setMove: (slotIndex: number, moveIndex: number, move: string | null) => void;
   setNature: (index: number, nature: Nature) => void;
   setEVPreset: (index: number, preset: { id: EVPresetId; nature: Nature; evs: EVSpread }) => void;
+  /** Hand-tuned EVs (Scarlet & Violet) or stat points (Champions). */
+  setStatPoints: (index: number, evs: EVSpread) => void;
   clearSlot: (index: number) => void;
   clearTeam: () => void;
   loadTeam: (roster: TeamSlot[]) => void;
@@ -120,6 +123,13 @@ function createTeamStore(gameMode: GameMode) {
             return { roster: next };
           }),
 
+        setStatPoints: (index, evs) =>
+          set((state) => {
+            const next = [...state.roster];
+            next[index] = { ...next[index], evPresetId: "custom", evs };
+            return { roster: next };
+          }),
+
         clearSlot: (index) =>
           set((state) => {
             const next = [...state.roster];
@@ -130,7 +140,7 @@ function createTeamStore(gameMode: GameMode) {
         clearTeam: () => set({ roster: createEmptyRoster() }),
 
         loadTeam: (roster) => {
-          const normalized = [...roster];
+          const normalized = roster.map((slot) => normalizeSlotForMode(slot, gameMode));
           while (normalized.length < TEAM_SIZE) normalized.push(createEmptySlot());
           set({ roster: normalized.slice(0, TEAM_SIZE) });
         },
@@ -138,7 +148,16 @@ function createTeamStore(gameMode: GameMode) {
       {
         name: `vgc-analyzer:team:${gameMode}`,
         storage: createJSONStorage(() => localStorage),
-        version: 1,
+        // v2: Champions teams store stat points (0–32) instead of EVs.
+        version: 2,
+        migrate: (persisted) => {
+          const state = persisted as { roster?: TeamSlot[] } | undefined;
+          if (!state?.roster) return persisted as TeamState;
+          return {
+            ...state,
+            roster: state.roster.map((slot) => normalizeSlotForMode(slot, gameMode)),
+          } as TeamState;
+        },
       },
     ),
   );

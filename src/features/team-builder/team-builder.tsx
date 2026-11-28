@@ -1,18 +1,31 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowLeft } from "lucide-react";
 import { useTeamStore, TEAM_SIZE } from "@/store/team-store";
 import { useUiStore } from "@/store/ui-store";
 import { useGameMode } from "@/store/game-mode-context";
+import { typeColorVar } from "@/components/ui/type-icon";
 import { RosterSlot } from "./roster-slot";
+import { TeamCard } from "./team-card";
+import { useSlotDetails } from "./use-slot-details";
 import { TemplatesModal } from "@/features/templates/templates-modal";
 import { ShowdownModal } from "@/features/showdown-io/showdown-modal";
 import { ShareModal } from "@/features/share/share-modal";
 
+/**
+ * Two modes on one page so the analysis column always stays in view:
+ * - Team: six compact cards, flipped between moves and stats.
+ * - Edit: one Pokémon's full editor, with a strip to jump between slots.
+ */
 export function TeamBuilder() {
   const roster = useTeamStore((state) => state.roster);
   const clearTeam = useTeamStore((state) => state.clearTeam);
   const analyticsHidden = useUiStore((state) => state.analyticsHidden);
+  const rosterView = useUiStore((state) => state.rosterView);
+  const setRosterView = useUiStore((state) => state.setRosterView);
+  const editingSlot = useUiStore((state) => state.editingSlot);
+  const setEditingSlot = useUiStore((state) => state.setEditingSlot);
   const gameMode = useGameMode();
 
   const [templatesOpen, setTemplatesOpen] = useState(false);
@@ -23,15 +36,26 @@ export function TeamBuilder() {
     () => roster.filter((slot) => slot.speciesId !== null).length,
     [roster],
   );
-
   const megaEvolvedCount = useMemo(
     () => roster.filter((slot) => slot.megaEvolved).length,
     [roster],
   );
 
-  const rosterGridClass = analyticsHidden
-    ? "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"
-    : "grid grid-cols-1 xl:grid-cols-2 gap-4";
+  // Esc closes the editor, unless a dialog or an open list owns the key.
+  useEffect(() => {
+    if (editingSlot === null) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (document.querySelector('[role="dialog"], [role="listbox"]')) return;
+      setEditingSlot(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [editingSlot, setEditingSlot]);
+
+  const gridClass = analyticsHidden
+    ? "grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3"
+    : "grid grid-cols-1 gap-3 md:grid-cols-2";
 
   return (
     <section aria-label="Team builder" className="flex flex-col gap-4">
@@ -55,7 +79,10 @@ export function TeamBuilder() {
             <button
               type="button"
               onClick={() => {
-                if (confirm("Remove every Pokémon from this team?")) clearTeam();
+                if (confirm("Remove every Pokémon from this team?")) {
+                  clearTeam();
+                  setEditingSlot(null);
+                }
               }}
               className="btn btn-danger"
             >
@@ -79,15 +106,73 @@ export function TeamBuilder() {
         </div>
       ) : null}
 
-      <div className={rosterGridClass}>
-        {Array.from({ length: TEAM_SIZE }).map((_, i) => (
-          <RosterSlot key={i} index={i} />
-        ))}
-      </div>
+      {editingSlot === null ? (
+        <>
+          <div className="seg self-start" role="tablist" aria-label="Card details">
+            <button type="button" role="tab" aria-selected={rosterView === "moves"} onClick={() => setRosterView("moves")}>
+              Moves &amp; more
+            </button>
+            <button type="button" role="tab" aria-selected={rosterView === "stats"} onClick={() => setRosterView("stats")}>
+              Stats
+            </button>
+          </div>
+          <div className={gridClass}>
+            {Array.from({ length: TEAM_SIZE }).map((_, i) => (
+              <TeamCard key={i} index={i} view={rosterView} onEdit={setEditingSlot} />
+            ))}
+          </div>
+        </>
+      ) : (
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <button type="button" onClick={() => setEditingSlot(null)} className="btn">
+              <ArrowLeft size={14} strokeWidth={2} aria-hidden />
+              Whole team
+            </button>
+            <nav aria-label="Edit another Pokémon" className="flex gap-1.5">
+              {Array.from({ length: TEAM_SIZE }).map((_, i) => (
+                <SlotTab key={i} index={i} current={i === editingSlot} onPick={setEditingSlot} />
+              ))}
+            </nav>
+            <button type="button" onClick={() => setEditingSlot(null)} className="btn btn-primary">
+              Done
+            </button>
+          </div>
+          <RosterSlot key={editingSlot} index={editingSlot} />
+        </div>
+      )}
 
       <TemplatesModal open={templatesOpen} onClose={() => setTemplatesOpen(false)} />
       <ShowdownModal open={showdownOpen} onClose={() => setShowdownOpen(false)} />
       <ShareModal open={shareOpen} onClose={() => setShareOpen(false)} />
     </section>
+  );
+}
+
+function SlotTab({ index, current, onPick }: { index: number; current: boolean; onPick: (i: number) => void }) {
+  const { species, types } = useSlotDetails(index);
+  const primary = types[0];
+  const label = species ? species.displayName : `Empty slot ${index + 1}`;
+  return (
+    <button
+      type="button"
+      onClick={() => onPick(index)}
+      aria-current={current ? "true" : undefined}
+      aria-label={`Edit ${label}`}
+      title={label}
+      className={`flex size-11 items-center justify-center overflow-hidden rounded-xl border-2 transition-colors ${
+        current ? "border-fg" : "border-transparent hover:border-hairline-strong"
+      }`}
+      style={{
+        background: primary ? `color-mix(in srgb, ${typeColorVar(primary)} 14%, white)` : "var(--surface-sunk)",
+      }}
+    >
+      {species?.spriteUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={species.spriteUrl} alt="" width={44} height={44} className="size-full object-contain" />
+      ) : (
+        <span className="mono text-caption text-fg-muted">{index + 1}</span>
+      )}
+    </button>
   );
 }

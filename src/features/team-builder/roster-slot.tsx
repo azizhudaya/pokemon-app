@@ -11,7 +11,7 @@ import { MoveSelect } from "./move-select";
 import { TypeBadge } from "@/components/ui/type-badge";
 import { typeColorVar } from "@/components/ui/type-icon";
 import { MoveSummary } from "./move-summary";
-import { PresetSelector } from "@/features/ev-presets/preset-selector";
+import { StatEditor } from "@/features/ev-presets/stat-editor";
 import { isCompatible } from "@/lib/game-mode/mega-evolution-map";
 import { getMegaForm } from "@/lib/game-mode/mega-forms";
 import type { PokemonType } from "@/types/pokemon";
@@ -173,16 +173,16 @@ export function RosterSlot({ index }: RosterSlotProps) {
                 />
               ))}
             </div>
+            <div className="mt-4">
+              <MoveSummary moves={slot.moves} ability={slot.ability} />
+            </div>
           </Section>
 
-          <Section title="Coverage and EVs">
-            <div className="flex flex-col gap-5">
-              <MoveSummary moves={slot.moves} ability={slot.ability} />
-              <PresetSelector
-                slotIndex={index}
-                baseStats={isMega && megaForm ? megaForm.baseStats : species.baseStats}
-              />
-            </div>
+          <Section title="Stats">
+            <StatEditor
+              slotIndex={index}
+              baseStats={isMega && megaForm ? megaForm.baseStats : species.baseStats}
+            />
           </Section>
         </>
       ) : null}

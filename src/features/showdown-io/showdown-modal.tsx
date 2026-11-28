@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTeamStore } from "@/store/team-store";
+import { useGameMode } from "@/store/game-mode-context";
 import { formatShowdownTeam } from "./formatter";
 import { parseShowdownTeam } from "./parser";
 import { CloseButton } from "@/components/ui/close-button";
@@ -22,7 +23,8 @@ export function ShowdownModal({ open, onClose }: ShowdownModalProps) {
   const [warnings, setWarnings] = useState<string[]>([]);
   const [copied, setCopied] = useState(false);
 
-  const exportText = useMemo(() => formatShowdownTeam(roster), [roster]);
+  const gameMode = useGameMode();
+  const exportText = useMemo(() => formatShowdownTeam(roster, gameMode), [roster, gameMode]);
 
   const handleCopy = useCallback(async () => {
     try {

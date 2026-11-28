@@ -1,4 +1,4 @@
-import type { EVPresetId, EVSpread, Nature } from "@/types/team";
+import type { EVPresetId, EVSpread, GameMode, Nature } from "@/types/team";
 
 export interface EVPresetDefinition {
   id: Exclude<EVPresetId, "custom">;
@@ -71,6 +71,25 @@ export const EV_PRESETS: EVPresetDefinition[] = [
     },
   },
 ];
+
+/**
+ * The same four roles in Pokémon Champions stat points: 32 in the two main
+ * stats and the remaining 2 of the 66 in a third.
+ */
+const sp = (s: Partial<EVSpread>): EVSpread => ({
+  hp: 0, attack: 0, defense: 0, specialAttack: 0, specialDefense: 0, speed: 0, ...s,
+});
+
+export const SP_PRESETS: EVPresetDefinition[] = [
+  { ...EV_PRESETS[0], evs: sp({ hp: 2, attack: 32, speed: 32 }) },
+  { ...EV_PRESETS[1], evs: sp({ hp: 2, specialAttack: 32, speed: 32 }) },
+  { ...EV_PRESETS[2], evs: sp({ hp: 32, attack: 32, defense: 2 }) },
+  { ...EV_PRESETS[3], evs: sp({ hp: 32, specialAttack: 32, defense: 2 }) },
+];
+
+export function presetsFor(mode: GameMode): EVPresetDefinition[] {
+  return mode === "champions" ? SP_PRESETS : EV_PRESETS;
+}
 
 export function getPresetById(id: EVPresetId): EVPresetDefinition | null {
   return EV_PRESETS.find((preset) => preset.id === id) ?? null;
