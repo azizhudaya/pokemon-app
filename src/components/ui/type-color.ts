@@ -1,9 +1,6 @@
 import type { PokemonType } from "@/types/pokemon";
 import { TYPE_ICON_DATA } from "./type-icon-data";
 
-const INK = "#1d1d1f";
-const WHITE = "#ffffff";
-
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => {
     const s = parseInt(hex.slice(i, i + 2), 16) / 255;
@@ -24,13 +21,4 @@ export function contrastRatio(a: string, b: string): number {
  */
 export function typeHex(type: PokemonType): string {
   return TYPE_ICON_DATA[type].color;
-}
-
-/**
- * Text and glyph colour for a solid type pill: white when it reaches 4.5:1,
- * else ink, else pure black (mid-greys such as Normal need it).
- */
-export function textOnType(type: PokemonType): string {
-  const bg = typeHex(type);
-  return [WHITE, INK, "#000000"].find((fg) => contrastRatio(bg, fg) >= 4.5) ?? "#000000";
 }

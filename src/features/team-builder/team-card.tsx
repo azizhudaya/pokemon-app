@@ -3,7 +3,7 @@
 import { Plus } from "lucide-react";
 import { useMoves } from "@/features/pokemon-data/hooks";
 import { TypeIcon, typeColorVar } from "@/components/ui/type-icon";
-import { textOnType, typeHex } from "@/components/ui/type-color";
+import { typeHex } from "@/components/ui/type-color";
 import { humanizeSlug } from "@/lib/pokeapi/display";
 import { natureMultiplierFor } from "@/lib/stat-calc";
 import { statSystemFor } from "@/lib/stat-system";
@@ -111,14 +111,13 @@ export function TeamCard({ index, view, onEdit }: TeamCardProps) {
 
 function TypePill({ type }: { type: PokemonType }) {
   const color = typeHex(type);
-  const ink = textOnType(type);
   return (
     <span
       title={cap(type)}
       className="inline-flex h-5 min-w-5 items-center justify-center gap-1 rounded-full px-1 text-[11px] font-semibold @min-[24rem]:pl-1.5 @min-[24rem]:pr-2"
-      style={{ background: color, color: ink }}
+      style={{ background: color, color: "#ffffff" }}
     >
-      <TypeIcon type={type} size={11} glyphOn={color} glyphColor={ink} />
+      <TypeIcon type={type} size={11} glyphOn={color} />
       {/* Icon only on narrow cards, so the name keeps its room. */}
       <span className="sr-only @min-[24rem]:not-sr-only">{cap(type)}</span>
     </span>
