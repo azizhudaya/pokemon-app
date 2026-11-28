@@ -6,6 +6,12 @@ import { SynergyMatrixPanel } from "@/features/synergy-matrix/synergy-matrix-pan
 import { MovesCoveragePanel } from "@/features/moves-coverage/moves-coverage-panel";
 import { SpeedTierPanel } from "@/features/speed-tier/speed-tier-panel";
 
+/**
+ * Speed tiers are dormant for now: the panel and its code stay in place,
+ * just not rendered. Flip to true to bring it back.
+ */
+const SHOW_SPEED_TIERS = false;
+
 export function AnalyticsColumn() {
   const analytics = useTeamAnalytics();
   return (
@@ -13,7 +19,7 @@ export function AnalyticsColumn() {
       <WeaknessAlertsPanel analytics={analytics} />
       <SynergyMatrixPanel analytics={analytics} />
       <MovesCoveragePanel analytics={analytics} />
-      <SpeedTierPanel analytics={analytics} />
+      {SHOW_SPEED_TIERS ? <SpeedTierPanel analytics={analytics} /> : null}
     </div>
   );
 }
