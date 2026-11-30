@@ -1,0 +1,196 @@
+import "@testing-library/jest-dom";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useChampionsTeamStore } from "@/store/team-store";
+import { loadTestRegulation } from "@/test-utils/regulation";
+import { renderApp } from "@/test-utils/render";
+import { RosterSlot } from "./roster-slot";
+
+beforeAll(() => loadTestRegulation());
+beforeEach(() => useChampionsTeamStore.getState().clearTeam());
+
+const store = () => useChampionsTeamStore.getState();
+const slot = () => store().roster[0];
+const charizard = { id: 6, name: "charizard" };
+const garchomp = { id: 445, name: "garchomp" };
+const gholdengo = { id: 1000, name: "gholdengo" };
+
+function openSlot() {
+  renderApp(<RosterSlot index={0} />);
+}
+
+const field = (name: string) => screen.getByLabelText(name, { selector: "input" });
+
+/** Opens a searchable field and returns its option labels. */
+function optionsOf(name: string) {
+  fireEvent.focus(field(name));
+  return within(screen.getByRole("listbox")).getAllByRole("option").map((o) => o.textContent);
+}
+
+function chooseItem(label: string) {
+  fireEvent.focus(field("Item"));
+  fireEvent.click(screen.getByRole("option", { name: label }));
+}
+
+describe("ability field", () => {
+  it("is read-only for a species with one ability", () => {
+    store().setSpecies(0, gholdengo);
+    openSlot();
+    expect(field("Ability")).toHaveValue("Good as Gold");
+    expect(field("Ability")).toHaveAttribute("readonly");
+    expect(screen.queryByRole("combobox", { name: "Ability" })).not.toBeInTheDocument();
+    expect(slot().ability).toBe("good-as-gold");
+  });
+
+  it("is a choice for a species with several, starting on the first", () => {
+    store().setSpecies(0, garchomp);
+    openSlot();
+    expect(screen.getByRole("combobox", { name: "Ability" })).toHaveValue("Sand Veil");
+    expect(slot().ability).toBe("sand-veil");
+  });
+});
+
+describe("item field", () => {
+  it("offers the regulation's items and only this species' stones", () => {
+    store().setSpecies(0, charizard);
+    openSlot();
+    const options = optionsOf("Item");
+    expect(options).toEqual(expect.arrayContaining(["No item", "Life Orb", "Charizardite X", "Charizardite Y"]));
+    expect(options).not.toContain("Assault Vest");
+    expect(options).not.toContain("Garchompite");
+  });
+
+  it("is locked to the stone while Mega Evolved, with a way back", async () => {
+    store().setSpeciesAsMega(0, charizard, "charizardite-y");
+    openSlot();
+    expect(field("Item")).toHaveValue("Charizardite Y");
+    expect(field("Item")).toHaveAttribute("readonly");
+    expect(field("Ability")).toHaveValue("Drought");
+    expect(field("Ability")).toHaveAttribute("readonly");
+    expect(screen.getByRole("combobox", { name: "Pokémon search" })).toHaveValue("Mega Charizard Y");
+
+    await userEvent.click(screen.getByRole("button", { name: "Revert to base form" }));
+    expect(slot()).toMatchObject({ item: "charizardite-y", megaEvolved: false });
+    expect(screen.getByRole("combobox", { name: "Item" })).toHaveValue("Charizardite Y");
+    expect(screen.getByRole("combobox", { name: "Ability" })).toHaveValue("Blaze");
+  });
+
+  it("has no separate Mega Evolution toggle", () => {
+    store().setSpecies(0, charizard);
+    store().setItem(0, "charizardite-y");
+    openSlot();
+    expect(screen.queryByText("Use base form")).not.toBeInTheDocument();
+    expect(screen.queryByText("Mega Evolution")).not.toBeInTheDocument();
+  });
+});
+
+describe("Mega Evolve prompt", () => {
+  const dialog = () => screen.queryByRole("dialog");
+
+  beforeEach(() => store().setSpecies(0, garchomp));
+
+  it("asks when a compatible stone is chosen, and Mega Evolves on confirm", async () => {
+    openSlot();
+    chooseItem("Garchompite");
+    expect(dialog()).toHaveAccessibleName("Mega Evolve Garchomp into Mega Garchomp?");
+    await userEvent.click(screen.getByRole("button", { name: "Mega Evolve" }));
+    expect(dialog()).not.toBeInTheDocument();
+    expect(slot()).toMatchObject({ item: "garchompite", megaEvolved: true });
+    expect(field("Ability")).toHaveValue("Sand Force");
+  });
+
+  it("keeps the base form holding the stone on cancel", async () => {
+    openSlot();
+    chooseItem("Garchompite");
+    await userEvent.click(screen.getByRole("button", { name: "Keep base form" }));
+    expect(dialog()).not.toBeInTheDocument();
+    expect(slot()).toMatchObject({ item: "garchompite", megaEvolved: false });
+  });
+
+  it("stays closed for an ordinary item", () => {
+    openSlot();
+    chooseItem("Life Orb");
+    expect(dialog()).not.toBeInTheDocument();
+  });
+
+  it("traps focus and treats Escape as cancel", async () => {
+    openSlot();
+    chooseItem("Garchompite");
+    const confirm = screen.getByRole("button", { name: "Mega Evolve" });
+    const cancel = screen.getByRole("button", { name: "Keep base form" });
+    expect(confirm).toHaveFocus();
+    await userEvent.tab();
+    expect(cancel).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(confirm).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(dialog()).not.toBeInTheDocument());
+    expect(slot().megaEvolved).toBe(false);
+  });
+});
+
+describe("Mega Evolve button", () => {
+  const button = () => screen.queryByRole("button", { name: "Mega Evolve" });
+  const holding = (item: string) => {
+    store().setSpecies(0, garchomp);
+    store().setItem(0, item);
+    openSlot();
+  };
+
+  it("Mega Evolves a Pokémon already holding its stone, without asking again", async () => {
+    holding("garchompite");
+    await userEvent.click(button()!);
+    expect(slot()).toMatchObject({ item: "garchompite", megaEvolved: true });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(field("Ability")).toHaveValue("Sand Force");
+    expect(button()).not.toBeInTheDocument();
+  });
+
+  it("is there after the player keeps the base form", async () => {
+    store().setSpecies(0, garchomp);
+    openSlot();
+    chooseItem("Garchompite");
+    await userEvent.click(screen.getByRole("button", { name: "Keep base form" }));
+    await userEvent.click(button()!);
+    expect(slot().megaEvolved).toBe(true);
+  });
+
+  it("is back after reverting to the base form", async () => {
+    store().setSpeciesAsMega(0, charizard, "charizardite-y");
+    openSlot();
+    expect(button()).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Revert to base form" }));
+    expect(button()).toBeInTheDocument();
+  });
+
+  it.each(["life-orb", "charizardite-y"])("stays away when Garchomp holds %s", (item) => {
+    holding(item);
+    expect(button()).not.toBeInTheDocument();
+  });
+});
+
+describe("moves", () => {
+  it("picks from the species' legal moves into the saved slots", async () => {
+    store().setSpecies(0, charizard);
+    openSlot();
+    const moves = screen.getByRole("combobox", { name: "Moves" });
+    await userEvent.type(moves, "heat wave");
+    await userEvent.keyboard("{Enter}");
+    expect(slot().moves).toEqual(["heat-wave", null, null, null]);
+    await userEvent.keyboard("{Escape}{Escape}");
+    expect(screen.queryByRole("combobox", { name: "Move 1" })).not.toBeInTheDocument();
+  });
+});
+
+describe("picking a Mega", () => {
+  it("brings the stone and Mega Evolves", async () => {
+    openSlot();
+    const search = screen.getByRole("combobox", { name: "Pokémon search" });
+    fireEvent.focus(search);
+    fireEvent.change(search, { target: { value: "mega charizard x" } });
+    fireEvent.click(await screen.findByRole("option", { name: /Mega Charizard X/ }));
+    expect(slot()).toMatchObject({ speciesId: 6, item: "charizardite-x", megaEvolved: true });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(slot().ability).toBe("blaze");
+  });
+});

@@ -3,11 +3,10 @@
 import { useEffect } from "react";
 import { useRosterSlot, useTeamStore } from "@/store/team-store";
 import { useGameMode } from "@/store/game-mode-context";
-import { useSpecies } from "@/features/pokemon-data/hooks";
-import { isCompatible } from "@/lib/game-mode/mega-evolution-map";
-import { getMegaForm } from "@/lib/game-mode/mega-forms";
-import { CHAMPIONS_ITEMS } from "@/lib/game-mode/champions-items";
-import { SV_ITEMS } from "@/lib/game-mode/sv-items";
+import { useGameItems, useRegulationLabel, useSpecies } from "@/features/pokemon-data/hooks";
+import { useRegulationData } from "@/lib/regulation/use-regulation-data";
+import { NO_ISSUES, validateSlot } from "@/lib/regulation/validate";
+import { activeMega } from "@/lib/game-mode/effective-slot";
 import { humanizeSlug } from "@/lib/pokeapi/display";
 import type { BaseStats, PokemonType } from "@/types/pokemon";
 
@@ -23,44 +22,56 @@ export function useDefaultAbility(index: number) {
 }
 
 /**
- * Everything a read-only view of one team slot needs: the species, its
- * effective types and base stats (Mega form when active), and display names
- * for ability and item.
+ * Everything a view of one team slot needs: the species, its effective types,
+ * base stats and sprite (Mega form when active), display names for the
+ * Pokémon, ability and item, and what the regulation doesn't allow.
  */
 export function useSlotDetails(index: number) {
   const slot = useRosterSlot(index);
   const gameMode = useGameMode();
   const speciesQuery = useSpecies(slot.speciesId);
   const species = speciesQuery.data;
+  const items = useGameItems();
+  const dex = useRegulationData().dex;
+  const regulationLabel = useRegulationLabel();
+  const issues = gameMode === "champions" && dex ? validateSlot(dex, slot) : NO_ISSUES;
 
-  const megaForm =
-    gameMode === "champions" &&
-    slot.megaEvolved &&
-    slot.item &&
-    slot.speciesId !== null &&
-    isCompatible(slot.item, slot.speciesId)
-      ? getMegaForm(slot.speciesId, slot.item)
-      : undefined;
+  const megaForm = activeMega(slot, gameMode);
 
   const types: PokemonType[] = megaForm
     ? megaForm.types.filter((t): t is PokemonType => t !== undefined)
     : species?.types ?? [];
   const baseStats: BaseStats | undefined = megaForm?.baseStats ?? species?.baseStats;
+  const spriteUrl = megaForm?.spriteUrl ?? species?.spriteUrl;
 
   const abilityName = megaForm
-    ? humanizeSlug(megaForm.ability)
+    ? megaForm.abilityName
     : slot.ability
       ? species?.abilities.find((a) => a.name === slot.ability)?.displayName ?? humanizeSlug(slot.ability)
       : null;
 
-  const items = gameMode === "champions" ? CHAMPIONS_ITEMS : SV_ITEMS;
   const itemName = slot.item
     ? items.find((i) => i.id === slot.item)?.displayName ?? humanizeSlug(slot.item)
     : null;
 
-  const baseName = species?.displayName ?? (slot.speciesName ? humanizeSlug(slot.speciesName) : "");
-  const suffix = megaForm?.megaStoneId.match(/-([xy])$/)?.[1].toUpperCase();
-  const displayName = megaForm ? ["Mega", baseName, suffix].filter(Boolean).join(" ") : baseName;
+  const displayName =
+    megaForm?.name ?? species?.displayName ?? (slot.speciesName ? humanizeSlug(slot.speciesName) : "");
 
-  return { slot, gameMode, species, speciesQuery, isMega: Boolean(megaForm), displayName, types, baseStats, abilityName, itemName };
+  return {
+    slot,
+    gameMode,
+    species,
+    speciesQuery,
+    megaForm,
+    displayName,
+    types,
+    baseStats,
+    spriteUrl,
+    abilityName,
+    itemName,
+    issues,
+    regulationLabel,
+  };
 }
+
+export type SlotDetails = ReturnType<typeof useSlotDetails>;

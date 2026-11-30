@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTeamStore } from "@/store/team-store";
 import { useGameMode } from "@/store/game-mode-context";
+import { useRegulationData } from "@/lib/regulation/use-regulation-data";
 import { formatShowdownTeam } from "./formatter";
 import { parseShowdownTeam } from "./parser";
 import { CloseButton } from "@/components/ui/close-button";
@@ -24,7 +25,14 @@ export function ShowdownModal({ open, onClose }: ShowdownModalProps) {
   const [copied, setCopied] = useState(false);
 
   const gameMode = useGameMode();
-  const exportText = useMemo(() => formatShowdownTeam(roster, gameMode), [roster, gameMode]);
+  const regulation = useRegulationData().dex;
+  const dex = gameMode === "champions" ? regulation : undefined;
+  // Champions text can't be read until the names it maps to have loaded.
+  const ready = gameMode !== "champions" || dex !== undefined;
+  const exportText = useMemo(
+    () => formatShowdownTeam(roster, gameMode, dex),
+    [roster, gameMode, dex],
+  );
 
   const handleCopy = useCallback(async () => {
     try {
@@ -37,12 +45,12 @@ export function ShowdownModal({ open, onClose }: ShowdownModalProps) {
   }, [exportText]);
 
   const handleImport = useCallback(() => {
-    const result = parseShowdownTeam(importText);
+    const result = parseShowdownTeam(importText, dex);
     setWarnings(result.warnings);
     if (result.slots.length > 0) {
       loadTeam(result.slots);
     }
-  }, [importText, loadTeam]);
+  }, [importText, dex, loadTeam]);
 
   useEffect(() => {
     if (!open) return;
@@ -132,7 +140,7 @@ export function ShowdownModal({ open, onClose }: ShowdownModalProps) {
               <button
                 type="button"
                 onClick={handleImport}
-                disabled={importText.trim().length === 0}
+                disabled={!ready || importText.trim().length === 0}
                 className="btn btn-primary"
               >
                 Import team

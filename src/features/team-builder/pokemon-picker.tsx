@@ -8,32 +8,50 @@ import {
   useRef,
   useState,
 } from "react";
-import { usePokemonIndex } from "@/features/pokemon-data/hooks";
+import {
+  usePickerEntries,
+  useRegulationLabel,
+  type PickerEntry,
+} from "@/features/pokemon-data/hooks";
 import { useDebouncedValue } from "@/components/ui/hooks/use-debounced-value";
-import type { PokemonIndexEntry } from "@/types/pokemon";
+import { usePopoverPosition } from "@/components/ui/popover/use-popover-position";
+import { humanizeSlug } from "@/lib/pokeapi/display";
 import { X } from "lucide-react";
 
-interface PokemonPickerProps {
-  value: { id: number; name: string } | null;
-  onSelect: (payload: { id: number; name: string } | null) => void;
+export interface PickedPokemon {
+  id: number;
+  name: string;
+  /** Set when a Mega row was picked, or the slot is Mega Evolved. */
+  megaStone?: string;
 }
 
+interface PokemonPickerProps {
+  value: PickedPokemon | null;
+  onSelect: (payload: PickedPokemon | null) => void;
+}
+
+const LIST_LIMITS = { maxHeight: 288 };
+
 export function PokemonPicker({ value, onSelect }: PokemonPickerProps) {
-  const { data: index, isLoading, isError } = usePokemonIndex();
+  const { entries, isLoading, isError } = usePickerEntries();
+  const regulationLabel = useRegulationLabel();
   const [rawQuery, setRawQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const anchorRef = useRef<HTMLDivElement>(null);
+  const listStyle = usePopoverPosition(open, anchorRef, LIST_LIMITS);
   const listboxId = useId();
 
   const debouncedQuery = useDebouncedValue(rawQuery, 300);
 
+  const normalized = debouncedQuery.trim().toLowerCase();
   const suggestions = useMemo(() => {
-    if (!index) return [];
-    const normalized = debouncedQuery.trim().toLowerCase();
-    if (!normalized) return index;
-    return index.filter((entry) => entry.name.includes(normalized));
-  }, [index, debouncedQuery]);
+    if (!normalized) return entries;
+    return entries.filter(
+      (entry) => entry.name.includes(normalized) || entry.displayName.toLowerCase().includes(normalized),
+    );
+  }, [entries, normalized]);
 
   // Only keyboard moves scroll the list; scrolling on hover would make it creep.
   const moveActive = (next: number) => {
@@ -51,8 +69,8 @@ export function PokemonPicker({ value, onSelect }: PokemonPickerProps) {
   }
 
   const handleSelect = useCallback(
-    (entry: PokemonIndexEntry) => {
-      onSelect({ id: entry.id, name: entry.name });
+    ({ id, name, megaStone }: PickerEntry) => {
+      onSelect({ id, name, ...(megaStone ? { megaStone } : {}) });
       setRawQuery("");
       setOpen(false);
       inputRef.current?.blur();
@@ -80,11 +98,15 @@ export function PokemonPicker({ value, onSelect }: PokemonPickerProps) {
     }
   };
 
-  const displayValue = value ? toDisplay(value.name) : "";
+  const selectedKey = value && (value.megaStone ? `${value.id}:${value.megaStone}` : String(value.id));
+  // A saved Pokémon may be missing from the list (e.g. not legal here).
+  const displayValue = value
+    ? (entries.find((entry) => entry.key === selectedKey)?.displayName ?? humanizeSlug(value.name))
+    : "";
   const placeholder = isLoading ? "Loading Pokédex…" : isError ? "Pokédex unavailable" : "Choose a Pokémon";
 
   return (
-    <div className="relative">
+    <div ref={anchorRef}>
       <div className="group -mx-2 flex items-center gap-2 rounded-xl border border-transparent px-2 py-1 transition-colors hover:border-hairline-strong focus-within:border-fg focus-within:bg-panel">
         <input
           ref={inputRef}
@@ -110,7 +132,8 @@ export function PokemonPicker({ value, onSelect }: PokemonPickerProps) {
           aria-activedescendant={
             open && suggestions[activeIndex] ? `${listboxId}-opt-${activeIndex}` : undefined
           }
-          className="w-full min-w-0 bg-transparent text-feature font-semibold tracking-snug text-fg outline-none placeholder:font-medium placeholder:text-fg-muted"
+          // Smaller on phones so Mega and form names fit beside the sprite.
+          className="w-full min-w-0 truncate bg-transparent text-base font-semibold sm:text-feature tracking-snug text-fg outline-none placeholder:font-medium placeholder:text-fg-muted"
           role="combobox"
         />
         {value ? (
@@ -127,17 +150,24 @@ export function PokemonPicker({ value, onSelect }: PokemonPickerProps) {
           </button>
         ) : null}
       </div>
-      {open && suggestions.length > 0 ? (
+      {open && !isLoading && !isError ? (
         <ul
           id={listboxId}
           role="listbox"
           // Pressing an option or dragging the scrollbar must not blur the input.
           onMouseDown={(e) => e.preventDefault()}
-          className="absolute z-20 top-full left-0 right-0 mt-1.5 max-h-72 overflow-auto rounded-xl border border-hairline bg-panel p-1 shadow-[0_12px_32px_rgba(0,0,0,0.08)] animate-slide-up"
+          style={listStyle}
+          // Fixed: the editor card clips its overflow, and an empty slot is barely taller than the field.
+          className="fixed z-40 overflow-auto overscroll-contain rounded-xl border border-hairline bg-panel p-1 shadow-[0_12px_32px_rgba(0,0,0,0.08)] animate-slide-up"
         >
+          {suggestions.length === 0 ? (
+            <li role="presentation" className="px-2.5 py-2 text-sm text-fg-muted">
+              No Pokémon{regulationLabel ? ` in ${regulationLabel}` : ""} match &quot;{debouncedQuery.trim()}&quot;
+            </li>
+          ) : null}
           {suggestions.map((entry, i) => (
             <PickerOption
-              key={entry.id}
+              key={entry.key}
               id={`${listboxId}-opt-${i}`}
               index={i}
               entry={entry}
@@ -155,14 +185,14 @@ export function PokemonPicker({ value, onSelect }: PokemonPickerProps) {
 interface PickerOptionProps {
   id: string;
   index: number;
-  entry: PokemonIndexEntry;
+  entry: PickerEntry;
   active: boolean;
-  onPick: (entry: PokemonIndexEntry) => void;
+  onPick: (entry: PickerEntry) => void;
   onHover: (index: number) => void;
 }
 
-// Memoised: the list holds the whole Pokédex, and a hover should only
-// re-render the two rows whose highlight changed.
+// Memoised: the list holds hundreds of rows, and a hover should only
+// re-render the two whose highlight changed.
 const PickerOption = memo(function PickerOption({
   id,
   index,
@@ -183,14 +213,7 @@ const PickerOption = memo(function PickerOption({
       }`}
     >
       <span>{entry.displayName}</span>
-      <span className="mono text-caption text-fg-muted">#{entry.id}</span>
+      <span className="mono text-caption text-fg-muted">#{entry.dexNo}</span>
     </li>
   );
 });
-
-function toDisplay(name: string): string {
-  return name
-    .split("-")
-    .map((part) => (part.length === 0 ? part : part[0].toUpperCase() + part.slice(1)))
-    .join(" ");
-}

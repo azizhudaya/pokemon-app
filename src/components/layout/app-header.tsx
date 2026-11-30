@@ -4,14 +4,27 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PanelRightClose, PanelRightOpen } from "lucide-react";
 import { useUiStore } from "@/store/ui-store";
+import { useRegulationData } from "@/lib/regulation/use-regulation-data";
+import { ENABLE_SV } from "@/lib/feature-flags";
+
+function GameSwitch() {
+  const isSv = usePathname()?.startsWith("/scarlet-violet") ?? false;
+  return (
+    <nav aria-label="Game" className="seg">
+      <Link href="/champions" aria-current={isSv ? undefined : "page"}>
+        Champions
+      </Link>
+      <Link href="/scarlet-violet" aria-current={isSv ? "page" : undefined}>
+        Scarlet &amp; Violet
+      </Link>
+    </nav>
+  );
+}
 
 export function AppHeader() {
-  const pathname = usePathname();
+  const regulation = useRegulationData().dex?.info.label;
   const analyticsHidden = useUiStore((state) => state.analyticsHidden);
   const toggleAnalyticsHidden = useUiStore((state) => state.toggleAnalyticsHidden);
-
-  const isSv = pathname?.startsWith("/scarlet-violet") ?? false;
-  const isChampions = !isSv;
 
   const ToggleIcon = analyticsHidden ? PanelRightOpen : PanelRightClose;
   const toggleLabel = analyticsHidden ? "Show analysis" : "Hide analysis";
@@ -22,16 +35,17 @@ export function AppHeader() {
         <div className="flex items-center gap-2.5">
           <span aria-hidden className="size-2 rounded-full bg-fill" />
           <span className="text-body font-semibold tracking-snug text-fg">VGC Analyzer</span>
+          {regulation ? (
+            <span
+              title="Pokémon Champions regulation set"
+              className="mono rounded-full border border-hairline-strong px-2 py-0.5 text-[11px] font-medium text-fg-dim"
+            >
+              {regulation}
+            </span>
+          ) : null}
         </div>
 
-        <nav aria-label="Game" className="seg">
-          <Link href="/champions" aria-current={isChampions ? "page" : undefined}>
-            Champions
-          </Link>
-          <Link href="/scarlet-violet" aria-current={isSv ? "page" : undefined}>
-            Scarlet &amp; Violet
-          </Link>
-        </nav>
+        {ENABLE_SV ? <GameSwitch /> : null}
 
         <button
           type="button"

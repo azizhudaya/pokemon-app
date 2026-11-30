@@ -1,12 +1,5 @@
-"use client";
-
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { ClientRedirect } from "@/components/layout/client-redirect";
 
 export default function RootPage() {
-  const router = useRouter();
-  useEffect(() => {
-    router.replace("/champions");
-  }, [router]);
-  return null;
+  return <ClientRedirect to="/champions" />;
 }

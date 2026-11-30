@@ -11,6 +11,13 @@ export function typeColorVar(type: PokemonType): string {
   return `var(--type-${type})`;
 }
 
+/** A wash of a type's colour, for sprite backdrops; neutral without a type. */
+export function typeTint(type: PokemonType | undefined, percent: number): string {
+  return type
+    ? `color-mix(in srgb, ${typeColorVar(type)} ${percent}%, white)`
+    : "var(--surface-sunk)";
+}
+
 interface TypeIconProps {
   type: PokemonType;
   /** Diameter in px. */

@@ -6,8 +6,15 @@ import type { PokemonType } from "@/types/pokemon";
 import type { EVPresetId, EVSpread, GameMode, Nature, TeamSlot } from "@/types/team";
 import { useGameMode } from "./game-mode-context";
 import { normalizeSlotForMode } from "@/lib/stat-system";
+import { isCompatible } from "@/lib/game-mode/mega-evolution-map";
 
 export const TEAM_SIZE = 6;
+export const MOVE_SLOTS = 4;
+
+interface SpeciesRef {
+  id: number;
+  name: string;
+}
 
 const EMPTY_EVS: EVSpread = {
   hp: 0,
@@ -26,7 +33,7 @@ export function createEmptySlot(): TeamSlot {
     ability: null,
     item: null,
     teraType: null,
-    moves: [null, null, null, null],
+    moves: Array<string | null>(MOVE_SLOTS).fill(null),
     nature: "Hardy",
     evPresetId: "custom",
     evs: EMPTY_EVS,
@@ -35,18 +42,31 @@ export function createEmptySlot(): TeamSlot {
   };
 }
 
+/** A slot's chosen moves, in slot order. */
+export function pickedMoves(slot: TeamSlot): string[] {
+  return slot.moves.filter((move): move is string => Boolean(move));
+}
+
 function createEmptyRoster(): TeamSlot[] {
   return Array.from({ length: TEAM_SIZE }, () => createEmptySlot());
 }
 
 export interface TeamState {
   roster: TeamSlot[];
-  setSpecies: (index: number, payload: { id: number; name: string } | null) => void;
+  setSpecies: (index: number, payload: SpeciesRef | null) => void;
+  /** A fresh slot for this species, already Mega Evolved with its stone. */
+  setSpeciesAsMega: (index: number, species: SpeciesRef, stone: string) => void;
   setAbility: (index: number, ability: string | null) => void;
+  /** Ends Mega Evolution unless the new item still Mega Evolves this species. */
   setItem: (index: number, item: string | null) => void;
   setTeraType: (index: number, teraType: PokemonType | null) => void;
-  setMegaEvolved: (index: number, value: boolean) => void;
+  /** Mega Evolves with the stone the slot already holds. */
+  megaEvolve: (index: number) => void;
+  /** Back to the base form; the stone stays held. */
+  revertMega: (index: number) => void;
   setMove: (slotIndex: number, moveIndex: number, move: string | null) => void;
+  /** Replaces the moveset; empty places are filled with `null`. */
+  setMoves: (index: number, moves: readonly string[]) => void;
   setNature: (index: number, nature: Nature) => void;
   setEVPreset: (index: number, preset: { id: EVPresetId; nature: Nature; evs: EVSpread }) => void;
   /** Hand-tuned EVs (Scarlet & Violet) or stat points (Champions). */
@@ -56,95 +76,78 @@ export interface TeamState {
   loadTeam: (roster: TeamSlot[]) => void;
 }
 
+const newSlotFor = ({ id, name }: SpeciesRef): TeamSlot => ({
+  ...createEmptySlot(),
+  speciesId: id,
+  speciesName: name,
+});
+
 function createTeamStore(gameMode: GameMode) {
   return create<TeamState>()(
     persist(
-      (set) => ({
-        roster: createEmptyRoster(),
+      (set) => {
+        /** Changes one slot, leaving the others as they are. */
+        const update = (index: number, change: (slot: TeamSlot) => Partial<TeamSlot>) =>
+          set((state) => ({
+            roster: state.roster.map((slot, i) => (i === index ? { ...slot, ...change(slot) } : slot)),
+          }));
 
-        setSpecies: (index, payload) =>
-          set((state) => {
-            const next = [...state.roster];
-            next[index] = payload === null
-              ? createEmptySlot()
-              : { ...createEmptySlot(), speciesId: payload.id, speciesName: payload.name };
-            return { roster: next };
-          }),
+        return {
+          roster: createEmptyRoster(),
 
-        setAbility: (index, ability) =>
-          set((state) => {
-            const next = [...state.roster];
-            next[index] = { ...next[index], ability };
-            return { roster: next };
-          }),
+          setSpecies: (index, payload) =>
+            update(index, () => (payload === null ? createEmptySlot() : newSlotFor(payload))),
 
-        setItem: (index, item) =>
-          set((state) => {
-            const next = [...state.roster];
-            next[index] = { ...next[index], item, megaEvolved: false };
-            return { roster: next };
-          }),
+          setSpeciesAsMega: (index, species, stone) =>
+            update(index, () => ({ ...newSlotFor(species), item: stone, megaEvolved: true })),
 
-        setTeraType: (index, teraType) =>
-          set((state) => {
-            const next = [...state.roster];
-            next[index] = { ...next[index], teraType };
-            return { roster: next };
-          }),
+          setAbility: (index, ability) => update(index, () => ({ ability })),
 
-        setMegaEvolved: (index, value) =>
-          set((state) => {
-            const next = [...state.roster];
-            next[index] = { ...next[index], megaEvolved: value };
-            return { roster: next };
-          }),
+          setItem: (index, item) =>
+            update(index, (slot) => ({
+              item,
+              megaEvolved: Boolean(
+                slot.megaEvolved &&
+                  item &&
+                  slot.speciesId !== null &&
+                  isCompatible(item, slot.speciesId),
+              ),
+            })),
 
-        setMove: (slotIndex, moveIndex, move) =>
-          set((state) => {
-            const next = [...state.roster];
-            const slot = next[slotIndex];
-            const moves = [...slot.moves];
-            moves[moveIndex] = move;
-            next[slotIndex] = { ...slot, moves };
-            return { roster: next };
-          }),
+          setTeraType: (index, teraType) => update(index, () => ({ teraType })),
 
-        setNature: (index, nature) =>
-          set((state) => {
-            const next = [...state.roster];
-            next[index] = { ...next[index], nature, evPresetId: "custom" };
-            return { roster: next };
-          }),
+          megaEvolve: (index) => update(index, () => ({ megaEvolved: true })),
 
-        setEVPreset: (index, preset) =>
-          set((state) => {
-            const next = [...state.roster];
-            next[index] = { ...next[index], evPresetId: preset.id, nature: preset.nature, evs: preset.evs };
-            return { roster: next };
-          }),
+          revertMega: (index) => update(index, () => ({ megaEvolved: false })),
 
-        setStatPoints: (index, evs) =>
-          set((state) => {
-            const next = [...state.roster];
-            next[index] = { ...next[index], evPresetId: "custom", evs };
-            return { roster: next };
-          }),
+          setMove: (slotIndex, moveIndex, move) =>
+            update(slotIndex, (slot) => ({
+              moves: slot.moves.map((current, i) => (i === moveIndex ? move : current)),
+            })),
 
-        clearSlot: (index) =>
-          set((state) => {
-            const next = [...state.roster];
-            next[index] = createEmptySlot();
-            return { roster: next };
-          }),
+          setMoves: (index, moves) =>
+            update(index, () => ({
+              moves: Array.from({ length: MOVE_SLOTS }, (_, i) => moves[i] ?? null),
+            })),
 
-        clearTeam: () => set({ roster: createEmptyRoster() }),
+          setNature: (index, nature) => update(index, () => ({ nature, evPresetId: "custom" })),
 
-        loadTeam: (roster) => {
-          const normalized = roster.map((slot) => normalizeSlotForMode(slot, gameMode));
-          while (normalized.length < TEAM_SIZE) normalized.push(createEmptySlot());
-          set({ roster: normalized.slice(0, TEAM_SIZE) });
-        },
-      }),
+          setEVPreset: (index, preset) =>
+            update(index, () => ({ evPresetId: preset.id, nature: preset.nature, evs: preset.evs })),
+
+          setStatPoints: (index, evs) => update(index, () => ({ evPresetId: "custom", evs })),
+
+          clearSlot: (index) => update(index, () => createEmptySlot()),
+
+          clearTeam: () => set({ roster: createEmptyRoster() }),
+
+          loadTeam: (roster) => {
+            const normalized = roster.map((slot) => normalizeSlotForMode(slot, gameMode));
+            while (normalized.length < TEAM_SIZE) normalized.push(createEmptySlot());
+            set({ roster: normalized.slice(0, TEAM_SIZE) });
+          },
+        };
+      },
       {
         name: `vgc-analyzer:team:${gameMode}`,
         storage: createJSONStorage(() => localStorage),

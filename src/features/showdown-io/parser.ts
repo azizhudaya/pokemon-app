@@ -1,4 +1,8 @@
 import { z } from "zod";
+import { slugify } from "@/lib/slug";
+import { createEmptySlot } from "@/store/team-store";
+import type { RegulationDex } from "@/lib/regulation";
+import type { RegulationMega, RegulationSpecies } from "@/lib/regulation/types";
 import type { PokemonType } from "@/types/pokemon";
 import type { EVSpread, Nature, TeamSlot } from "@/types/team";
 import { POKEMON_TYPES } from "@/types/pokemon";
@@ -19,6 +23,9 @@ import { POKEMON_TYPES } from "@/types/pokemon";
  * Pokémon entries are separated by blank lines. This parser is intentionally
  * conservative — anything it cannot confidently map is left as the slot's
  * default so the rest of the team still loads cleanly.
+ *
+ * With a regulation, names become the ids and slugs a team saves, and a Mega
+ * ("Charizard-Mega-Y") becomes its base species holding the stone.
  */
 
 const EvLine = z.object({
@@ -60,17 +67,9 @@ export interface ParsedShowdownTeam {
   warnings: string[];
 }
 
-function slugify(name: string): string {
-  return name
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
-
-function parseHeaderLine(line: string): { speciesName: string | null; item: string | null } {
+function parseHeaderLine(line: string): { species: string | null; item: string | null } {
   const [left, right] = line.split("@").map((part) => part.trim());
-  if (!left) return { speciesName: null, item: null };
+  if (!left) return { species: null, item: null };
 
   let species = left;
   const parenMatch = left.match(/\(([^)]+)\)/g);
@@ -88,7 +87,7 @@ function parseHeaderLine(line: string): { speciesName: string | null; item: stri
   }
 
   return {
-    speciesName: slugify(species) || null,
+    species: species.trim() || null,
     item: right && right.length > 0 ? right : null,
   };
 }
@@ -130,32 +129,54 @@ function parseMoveLine(line: string): string {
   return slugify(line.replace(/^[-•]\s*/, ""));
 }
 
-function emptySlot(): TeamSlot {
-  return {
-    speciesId: null,
-    speciesName: null,
-    nickname: null,
-    ability: null,
-    item: null,
-    teraType: null,
-    moves: [null, null, null, null],
-    nature: "Hardy",
-    evPresetId: "custom",
-    evs: {
-      hp: 0,
-      attack: 0,
-      defense: 0,
-      specialAttack: 0,
-      specialDefense: 0,
-      speed: 0,
-    },
-    level: 50,
+/** Every name a Pokémon (or one of its Megas) can be written as. */
+function speciesByName(dex: RegulationDex) {
+  type Named = { species: RegulationSpecies; mega?: RegulationMega };
+  return new Map<string, Named>(
+    dex.species.flatMap((species): [string, Named][] => [
+      [species.slug, { species }],
+      [slugify(species.showdownName), { species }],
+      ...species.megas.map((mega): [string, Named] => [mega.slug, { species, mega }]),
+    ]),
+  );
+}
+
+type Resolve = (slot: TeamSlot, speciesText: string | null, warnings: string[]) => TeamSlot;
+
+/** Turns written names into saved ids and slugs. */
+function resolverFor(dex: RegulationDex): Resolve {
+  const names = speciesByName(dex);
+  return (slot, speciesText, warnings) => {
+    const found = names.get(slot.speciesName ?? "");
+    const resolved: TeamSlot = {
+      ...slot,
+      ability: slot.ability && slugify(slot.ability),
+      item: slot.item && slugify(slot.item),
+      megaEvolved: false,
+    };
+    if (!found) {
+      if (speciesText) warnings.push(`${speciesText} isn't legal in ${dex.info.label}`);
+      // Kept, with an id no Pokémon has, so the builder can flag it.
+      return { ...resolved, speciesId: speciesText ? 0 : null };
+    }
+    const { species, mega } = found;
+    const base = { ...resolved, speciesId: species.id, speciesName: species.slug };
+    if (!mega) return base;
+    const megaAbilityOnly =
+      base.ability === mega.ability.slug && !species.abilities.some((a) => a.slug === base.ability);
+    return {
+      ...base,
+      item: mega.stone,
+      megaEvolved: true,
+      ability: megaAbilityOnly ? null : base.ability,
+    };
   };
 }
 
-function parseSlot(block: readonly string[], warnings: string[]): TeamSlot {
-  const slot = emptySlot();
+function parseSlot(block: readonly string[], warnings: string[], resolve?: Resolve): TeamSlot {
+  const slot = createEmptySlot();
   const moveList: string[] = [];
+  let speciesText: string | null = null;
 
   for (let i = 0; i < block.length; i += 1) {
     const rawLine = block[i];
@@ -163,8 +184,9 @@ function parseSlot(block: readonly string[], warnings: string[]): TeamSlot {
     if (!line) continue;
 
     if (i === 0) {
-      const { speciesName, item } = parseHeaderLine(line);
-      slot.speciesName = speciesName;
+      const { species, item } = parseHeaderLine(line);
+      speciesText = species;
+      slot.speciesName = (species && slugify(species)) || null;
       slot.item = item;
       continue;
     }
@@ -190,12 +212,11 @@ function parseSlot(block: readonly string[], warnings: string[]): TeamSlot {
     }
   }
 
-  while (moveList.length < 4) moveList.push("");
-  slot.moves = moveList.slice(0, 4).map((m) => (m ? m : null));
-  return slot;
+  slot.moves = slot.moves.map((_, i) => moveList[i] || null);
+  return resolve ? resolve(slot, speciesText, warnings) : slot;
 }
 
-export function parseShowdownTeam(text: string): ParsedShowdownTeam {
+export function parseShowdownTeam(text: string, dex?: RegulationDex): ParsedShowdownTeam {
   const normalized = text.replace(/\r\n/g, "\n").trim();
   if (!normalized) return { slots: [], warnings: ["Input is empty"] };
 
@@ -215,9 +236,10 @@ export function parseShowdownTeam(text: string): ParsedShowdownTeam {
 
   const warnings: string[] = [];
   const slots: TeamSlot[] = [];
+  const resolve = dex && resolverFor(dex);
   for (const block of blocks.slice(0, 6)) {
     try {
-      slots.push(parseSlot(block, warnings));
+      slots.push(parseSlot(block, warnings, resolve));
     } catch (error) {
       warnings.push(
         error instanceof Error ? error.message : "Failed to parse a team member",

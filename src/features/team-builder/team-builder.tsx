@@ -5,9 +5,15 @@ import { ArrowLeft } from "lucide-react";
 import { useTeamStore, TEAM_SIZE } from "@/store/team-store";
 import { useUiStore } from "@/store/ui-store";
 import { useGameMode } from "@/store/game-mode-context";
-import { typeColorVar } from "@/components/ui/type-icon";
+import { typeTint } from "@/components/ui/type-icon";
+import { Sprite } from "@/components/ui/sprite";
+import { useRegulationData } from "@/lib/regulation/use-regulation-data";
+import { isMegaStone } from "@/lib/regulation";
+import { DuplicateItemWarning } from "./duplicate-item-warning";
+import { useReconcileRoster } from "./use-reconcile-roster";
 import { RosterSlot } from "./roster-slot";
 import { TeamCard } from "./team-card";
+import { TeamWarning } from "./team-warning";
 import { useSlotDetails } from "./use-slot-details";
 import { TemplatesModal } from "@/features/templates/templates-modal";
 import { ShowdownModal } from "@/features/showdown-io/showdown-modal";
@@ -36,10 +42,12 @@ export function TeamBuilder() {
     () => roster.filter((slot) => slot.speciesId !== null).length,
     [roster],
   );
-  const megaEvolvedCount = useMemo(
-    () => roster.filter((slot) => slot.megaEvolved).length,
-    [roster],
-  );
+  const { dex } = useRegulationData();
+  useReconcileRoster();
+  const stoneHolders =
+    gameMode === "champions" && dex
+      ? roster.filter((slot) => slot.speciesId !== null && isMegaStone(dex, slot.item)).length
+      : 0;
 
   // Esc closes the editor, unless a dialog or an open list owns the key.
   useEffect(() => {
@@ -90,14 +98,14 @@ export function TeamBuilder() {
         </div>
       </header>
 
-      {gameMode === "champions" && megaEvolvedCount > 1 ? (
-        <div
-          role="alert"
-          className="rounded-2xl border border-warn/30 bg-warn/5 px-4 py-3 text-caption text-warn"
-        >
-          Only one Pokémon can Mega Evolve per battle. Turn it off on the others so the analysis matches what you can bring.
-        </div>
+      {stoneHolders > 1 ? (
+        <TeamWarning>
+          Only one can Mega Evolve per battle. <span className="mono">{stoneHolders}</span> Pokémon on this
+          team hold a Mega Stone.
+        </TeamWarning>
       ) : null}
+
+      {gameMode === "champions" ? <DuplicateItemWarning roster={roster} /> : null}
 
       {editingSlot === null ? (
         <>
@@ -150,9 +158,8 @@ export function TeamBuilder() {
 }
 
 function SlotTab({ index, current, onPick }: { index: number; current: boolean; onPick: (i: number) => void }) {
-  const { species, types } = useSlotDetails(index);
-  const primary = types[0];
-  const label = species ? species.displayName : `Empty slot ${index + 1}`;
+  const { displayName, types, spriteUrl } = useSlotDetails(index);
+  const label = displayName || `Empty slot ${index + 1}`;
   return (
     <button
       type="button"
@@ -163,16 +170,13 @@ function SlotTab({ index, current, onPick }: { index: number; current: boolean; 
       className={`flex size-11 items-center justify-center overflow-hidden rounded-xl border-2 transition-colors ${
         current ? "border-fg" : "border-transparent hover:border-hairline-strong"
       }`}
-      style={{
-        background: primary ? `color-mix(in srgb, ${typeColorVar(primary)} 14%, white)` : "var(--surface-sunk)",
-      }}
+      style={{ background: typeTint(types[0], 14) }}
     >
-      {species?.spriteUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={species.spriteUrl} alt="" width={44} height={44} className="size-full object-contain" />
-      ) : (
-        <span className="mono text-caption text-fg-muted">{index + 1}</span>
-      )}
+      <Sprite
+        src={spriteUrl}
+        size={44}
+        fallback={<span className="mono text-caption text-fg-muted">{index + 1}</span>}
+      />
     </button>
   );
 }

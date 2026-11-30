@@ -38,9 +38,11 @@ const policy = [
   `script-src 'self' ${[...hashes].sort().join(" ")}`,
   // Inline style attributes (type colors, chart sizing) are used throughout.
   "style-src 'self' 'unsafe-inline'",
-  // Sprites come from the PokeAPI sprite repository.
-  "img-src 'self' data: https://raw.githubusercontent.com",
-  // PokeAPI data; 'self' covers the same-origin shortlink /api.
+  // Champions sprites come from Pokémon Showdown; items and the Megas it lacks
+  // from the PokeAPI sprite repository.
+  "img-src 'self' data: https://play.pokemonshowdown.com https://raw.githubusercontent.com",
+  // PokeAPI data (Scarlet & Violet only); 'self' covers the same-origin
+  // shortlink /api.
   "connect-src 'self' https://pokeapi.co",
   "font-src 'self'",
   "object-src 'none'",

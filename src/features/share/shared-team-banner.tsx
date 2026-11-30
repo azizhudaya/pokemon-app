@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useTeamStore } from "@/store/team-store";
 import { useGameMode } from "@/store/game-mode-context";
 import { decodeTeam, readShareParam, type DecodeResult } from "@/lib/share/team-codec";
+import { ENABLE_SV } from "@/lib/feature-flags";
 
 const MODE_PATH = { champions: "/champions", sv: "/scarlet-violet" } as const;
 const MODE_LABEL = { champions: "Champions", sv: "Scarlet / Violet" } as const;
@@ -46,6 +47,15 @@ export function SharedTeamBanner() {
   }
 
   const names = result.roster.map((s) => s.nickname || s.speciesName).join(", ");
+
+  if (result.gameMode === "sv" && !ENABLE_SV) {
+    return (
+      <Banner tone="warn">
+        <span>This shared team is for Scarlet &amp; Violet, which isn&apos;t available right now.</span>
+        <BannerButton onClick={dismiss}>Dismiss</BannerButton>
+      </Banner>
+    );
+  }
 
   if (result.gameMode !== gameMode) {
     return (

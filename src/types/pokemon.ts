@@ -41,9 +41,11 @@ export interface MoveInfo {
   type: PokemonType;
   category: DamageCategory;
   power: number | null;
-  accuracy: number | null;
+  accuracy: number | "never-miss" | null;
   priority: number;
   pp: number;
+  /** One-line effect (Champions data only). */
+  shortDesc?: string;
 }
 
 export interface PokemonAbility {
@@ -56,6 +58,8 @@ export interface PokemonSpecies {
   id: number;
   name: string;
   displayName: string;
+  /** National Dex number, when it differs from `id` for forms. */
+  dexNo?: number;
   types: PokemonType[];
   abilities: PokemonAbility[];
   baseStats: BaseStats;
@@ -65,7 +69,8 @@ export interface PokemonSpecies {
 
 export interface MoveRef {
   name: string;
-  url: string;
+  /** PokeAPI resource URL (Scarlet & Violet data only). */
+  url?: string;
 }
 
 export interface PokemonIndexEntry {

@@ -2,7 +2,8 @@
 
 import { Plus } from "lucide-react";
 import { useMoves } from "@/features/pokemon-data/hooks";
-import { TypeIcon, typeColorVar } from "@/components/ui/type-icon";
+import { TypeIcon, typeColorVar, typeTint } from "@/components/ui/type-icon";
+import { Sprite } from "@/components/ui/sprite";
 import { typeHex } from "@/components/ui/type-color";
 import { humanizeSlug } from "@/lib/pokeapi/display";
 import { natureMultiplierFor } from "@/lib/stat-calc";
@@ -10,6 +11,8 @@ import { statSystemFor } from "@/lib/stat-system";
 import type { RosterView } from "@/store/ui-store";
 import type { PokemonType, StatKey } from "@/types/pokemon";
 import { useDefaultAbility, useSlotDetails } from "./use-slot-details";
+import { HiddenNote, WarningIcon } from "./legality";
+import { notLegalNote } from "@/lib/regulation";
 import { CARD_MOTION, CROSSFADE, GROUP_HOVER_ZOOM } from "@/components/ui/motion";
 
 interface TeamCardProps {
@@ -28,12 +31,12 @@ const STAT_LAYOUT: { key: StatKey; label: string }[] = [
   { key: "speed", label: "Speed" },
 ];
 
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
 export function TeamCard({ index, view, onEdit }: TeamCardProps) {
   const details = useSlotDetails(index);
   useDefaultAbility(index);
-  const { slot, species, types, displayName } = details;
+  const { slot, types, displayName, spriteUrl, issues, regulationLabel } = details;
+  /** The regulation's label when a value should be flagged against it. */
+  const flag = (flagged: boolean) => (flagged ? regulationLabel : undefined);
 
   if (slot.speciesId === null) {
     return (
@@ -48,10 +51,6 @@ export function TeamCard({ index, view, onEdit }: TeamCardProps) {
     );
   }
 
-  const primary = types[0];
-  const tint = (amount: number) =>
-    primary ? `color-mix(in srgb, ${typeColorVar(primary)} ${amount}%, white)` : "var(--surface-sunk)";
-
   return (
     <article
       aria-label={displayName}
@@ -60,12 +59,9 @@ export function TeamCard({ index, view, onEdit }: TeamCardProps) {
       <header className="flex items-center gap-3">
         <span
           className={`flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border ${GROUP_HOVER_ZOOM}`}
-          style={{ background: tint(10), borderColor: tint(30) }}
+          style={{ background: typeTint(types[0], 10), borderColor: typeTint(types[0], 30) }}
         >
-          {species?.spriteUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={species.spriteUrl} alt="" width={56} height={56} loading="lazy" className="size-full object-contain" />
-          ) : null}
+          <Sprite src={spriteUrl} size={56} />
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <div className="flex min-w-0 items-center gap-2">
@@ -77,16 +73,16 @@ export function TeamCard({ index, view, onEdit }: TeamCardProps) {
                 <TypePill key={t} type={t} />
               ))}
             </span>
+            {issues.species && regulationLabel ? (
+              <span className="flex shrink-0 items-center gap-1 rounded-full bg-warn/10 px-2 py-0.5 text-[11px] font-semibold text-warn">
+                <WarningIcon />
+                {notLegalNote(regulationLabel)}
+              </span>
+            ) : null}
           </div>
           <dl className="flex min-w-0 gap-4 text-caption">
-            <div className="flex min-w-0 gap-1.5">
-              <dt className="text-fg-muted">Ability</dt>
-              <dd className="truncate font-semibold text-fg">{details.abilityName ?? "None"}</dd>
-            </div>
-            <div className="flex min-w-0 gap-1.5">
-              <dt className="text-fg-muted">Item</dt>
-              <dd className="truncate font-semibold text-fg">{details.itemName ?? "None"}</dd>
-            </div>
+            <Detail term="Ability" value={details.abilityName} flag={flag(issues.ability)} />
+            <Detail term="Item" value={details.itemName} flag={flag(issues.item)} />
           </dl>
         </div>
       </header>
@@ -95,7 +91,11 @@ export function TeamCard({ index, view, onEdit }: TeamCardProps) {
 
       {/* Crossfade when the Moves / Stats tab changes. */}
       <div key={view} className={CROSSFADE}>
-        {view === "moves" ? <MovesFace moves={slot.moves} /> : <StatsFace index={index} />}
+        {view === "moves" ? (
+          <MovesFace moves={slot.moves} illegal={issues.moves} regulation={regulationLabel} />
+        ) : (
+          <StatsFace index={index} />
+        )}
       </div>
 
       {/* Covers the card, so the whole surface opens the editor. */}
@@ -109,43 +109,75 @@ export function TeamCard({ index, view, onEdit }: TeamCardProps) {
   );
 }
 
+/** `flag` holds the regulation's label when the value isn't allowed in it. */
+function Detail({ term, value, flag }: { term: string; value: string | null; flag?: string }) {
+  return (
+    <div className="flex min-w-0 gap-1.5">
+      <dt className="text-fg-muted">{term}</dt>
+      <dd
+        title={flag && notLegalNote(flag)}
+        className={`flex min-w-0 items-center gap-1 font-semibold ${flag ? "text-warn" : "text-fg"}`}
+      >
+        {flag ? <WarningIcon /> : null}
+        <span className="truncate">
+          {value ?? "None"}
+          {flag ? <HiddenNote regulation={flag} /> : null}
+        </span>
+      </dd>
+    </div>
+  );
+}
+
 function TypePill({ type }: { type: PokemonType }) {
   const color = typeHex(type);
   return (
     <span
-      title={cap(type)}
+      title={humanizeSlug(type)}
       className="inline-flex h-5 min-w-5 items-center justify-center gap-1 rounded-full px-1 text-[11px] font-semibold @min-[24rem]:pl-1.5 @min-[24rem]:pr-2"
       style={{ background: color, color: "#ffffff" }}
     >
       <TypeIcon type={type} size={11} glyphOn={color} />
       {/* Icon only on narrow cards, so the name keeps its room. */}
-      <span className="sr-only @min-[24rem]:not-sr-only">{cap(type)}</span>
+      <span className="sr-only @min-[24rem]:not-sr-only">{humanizeSlug(type)}</span>
     </span>
   );
 }
 
-function MovesFace({ moves }: { moves: readonly (string | null)[] }) {
+function MovesFace({
+  moves,
+  illegal,
+  regulation,
+}: {
+  moves: readonly (string | null)[];
+  illegal: readonly string[];
+  regulation?: string;
+}) {
   const queries = useMoves(moves);
   return (
     <ul aria-label="Moves" className="grid grid-cols-2 gap-1.5">
       {moves.map((move, i) => {
-        const type = move ? queries[i]?.data?.type : undefined;
+        const info = move ? queries[i]?.data : undefined;
+        const flag = move && illegal.includes(move) ? regulation : undefined;
+        const outline = flag ? "border-dashed border-warn bg-warn/5" : info ? "" : "border-dashed border-hairline";
         return (
           <li
             key={i}
-            className={`flex h-8 min-w-0 items-center gap-2 rounded-xl border-[1.5px] px-1.5 ${
-              type ? "" : "border-dashed border-hairline"
-            }`}
-            style={type ? { borderColor: typeColorVar(type) } : undefined}
+            title={flag && notLegalNote(flag)}
+            className={`flex h-8 min-w-0 items-center gap-2 rounded-xl border-[1.5px] px-1.5 ${outline}`}
+            style={info && !flag ? { borderColor: typeColorVar(info.type) } : undefined}
           >
-            {type ? (
-              <TypeIcon type={type} size={20} title={`${type} type`} />
+            {info ? (
+              <TypeIcon type={info.type} size={20} title={`${info.type} type`} />
             ) : (
               <span className="size-5 shrink-0 rounded-full bg-void" aria-hidden />
             )}
-            <span className={`truncate text-[13px] @min-[24rem]:text-sm ${move ? "font-semibold text-fg" : "text-fg-muted"}`}>
-              {move ? humanizeSlug(move) : "No move"}
+            <span
+              className={`min-w-0 flex-1 truncate text-[13px] @min-[24rem]:text-sm ${move ? "font-semibold text-fg" : "text-fg-muted"}`}
+            >
+              {move ? (info?.displayName ?? humanizeSlug(move)) : "No move"}
+              {flag ? <HiddenNote regulation={flag} /> : null}
             </span>
+            {flag ? <WarningIcon /> : null}
           </li>
         );
       })}
@@ -154,7 +186,10 @@ function MovesFace({ moves }: { moves: readonly (string | null)[] }) {
 }
 
 function StatsFace({ index }: { index: number }) {
-  const { slot, gameMode, baseStats } = useSlotDetails(index);
+  const { slot, gameMode, baseStats, issues, regulationLabel } = useSlotDetails(index);
+  if (issues.species) {
+    return <p className="text-caption text-fg-muted">No stats: not legal in {regulationLabel}</p>;
+  }
   if (!baseStats) return <p className="text-caption text-fg-muted">Loading stats…</p>;
   const system = statSystemFor(gameMode);
   const finals = system.compute(baseStats, slot.evs, slot.nature, slot.level);

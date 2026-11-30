@@ -18,7 +18,8 @@ const geistMono = Geist_Mono({
 const spaceGrotesk = Space_Grotesk({
   variable: "--font-space-grotesk",
   subsets: ["latin"],
-  weight: ["700"],
+  // 700 for headings, 600 for move chips.
+  weight: ["600", "700"],
   display: "swap",
 });
 

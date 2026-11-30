@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { useTeamStore } from "@/store/team-store";
+import { pickedMoves, useTeamStore } from "@/store/team-store";
 import { useGameMode } from "@/store/game-mode-context";
 import { useRosterSpecies, useMoves } from "@/features/pokemon-data/hooks";
 import {
@@ -21,7 +21,7 @@ import {
   computeWeaknessAlerts,
   type WeaknessAlert,
 } from "@/features/weakness-alerts/calc";
-import { getEffectiveSlot } from "@/lib/game-mode/effective-slot";
+import { activeMega, getEffectiveSlot } from "@/lib/game-mode/effective-slot";
 import type { MoveInfo, PokemonSpecies } from "@/types/pokemon";
 
 export interface TeamAnalytics {
@@ -42,9 +42,7 @@ export function useTeamAnalytics(): TeamAnalytics {
   const speciesQueries = useRosterSpecies(roster.map((slot) => slot.speciesId));
   const speciesBySlot = speciesQueries.map((query) => query.data);
 
-  const allMoveNames = roster.flatMap((slot) =>
-    slot.moves.filter((move): move is string => Boolean(move)),
-  );
+  const allMoveNames = roster.flatMap((slot) => pickedMoves(slot));
   const moveQueries = useMoves(allMoveNames);
   const moves = moveQueries
     .map((query) => query.data)
@@ -61,9 +59,7 @@ export function useTeamAnalytics(): TeamAnalytics {
       const effective = getEffectiveSlot(slot, species, gameMode);
       defenders.push({
         slotIndex: i,
-        speciesName: effective.megaEvolved
-          ? `Mega ${species.displayName}`
-          : species.displayName,
+        speciesName: activeMega(slot, gameMode)?.name ?? species.displayName,
         types: effective.types,
         ability: effective.ability,
         teraType: gameMode === "sv" ? slot.teraType : null,

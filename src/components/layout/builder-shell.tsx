@@ -55,7 +55,10 @@ export function BuilderShell({ gameMode }: BuilderShellProps) {
         </main>
         <footer className="border-t border-hairline py-6">
           <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2 px-4 text-caption text-fg-muted md:px-6">
-            <span>Your team is saved in this browser. Pokémon data comes from PokéAPI.</span>
+            <span>
+              Your team is saved in this browser. Pokémon data and sprites come from{" "}
+              {gameMode === "champions" ? "Pokémon Showdown and PokéAPI" : "PokéAPI"}.
+            </span>
             <span>
               Type icons by{" "}
               <a
