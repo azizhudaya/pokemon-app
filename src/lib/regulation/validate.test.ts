@@ -78,7 +78,7 @@ describe("reconcileSlot", () => {
 });
 
 describe("Champions templates against Reg M-C", () => {
-  it("flags exactly the known problems, left for the template pass", () => {
+  it("are fully legal: species, items, abilities and moves", () => {
     const found = new Set<string>();
     for (const s of CHAMPIONS_TEMPLATES.flatMap((template) => template.slots)) {
       const issues = validateSlot(dex, s);
@@ -87,16 +87,14 @@ describe("Champions templates against Reg M-C", () => {
       if (issues.ability) found.add(`ability ${s.speciesName} ${s.ability}`);
       for (const move of issues.moves) found.add(`move ${s.speciesName} ${move}`);
     }
-    expect([...found].sort()).toEqual([
-      "item assault-vest",
-      "item choice-band",
-      "item choice-specs",
-      "item covert-cloak",
-      "item eviolite",
-      "item safety-goggles",
-      "move incineroar knock-off",
-      "species electivire",
-      "species riolu",
-    ]);
+    expect([...found]).toEqual([]);
+  });
+
+  it("Mega Evolve at most one slot each, holding that Pokémon's own stone", () => {
+    for (const template of CHAMPIONS_TEMPLATES) {
+      const megas = template.slots.filter((s) => s.megaEvolved);
+      expect(megas.length).toBeLessThanOrEqual(1);
+      for (const s of megas) expect(reconcileSlot(dex, s)).toBe(s);
+    }
   });
 });

@@ -51,12 +51,11 @@ describe("M-C roster", () => {
   it("agrees with every saved template slot whose species is still legal", () => {
     const slots = CHAMPIONS_TEMPLATES.flatMap((t) => t.slots);
     const found = slots.filter((slot) => bySlug(slot.speciesName!));
-    expect(found.length).toBeGreaterThan(40);
+    expect(found).toHaveLength(slots.length);
     const mismatched = found
       .filter((slot) => bySlug(slot.speciesName!)!.id !== slot.speciesId)
       .map((slot) => [slot.speciesName, slot.speciesId]);
-    // Known template data bug, left for the template pass: 876 is male Indeedee.
-    expect(mismatched).toEqual([["indeedee-female", 876]]);
+    expect(mismatched).toEqual([]);
   });
 
   it("has unique ids and slugs", () => {
