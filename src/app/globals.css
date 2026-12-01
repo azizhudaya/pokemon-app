@@ -368,3 +368,62 @@ body {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* ===================================================================
+   Team card: type colour on the outline. --c1 / --c2 are the card's
+   type colours, set inline. Unlayered so it wins over border utilities.
+   Every card gets the same still wash; only Megas move, so motion means Mega.
+   =================================================================== */
+@property --card-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes card-comet {
+  to {
+    --card-angle: 360deg;
+  }
+}
+
+.card-wash,
+.card-mega {
+  /* Darker grey keeps the labels readable (4.5:1) on the strongest tint. */
+  --mute: #4a4a4f;
+  --wash-1: radial-gradient(130% 120% at 0% 0%, color-mix(in srgb, var(--c1, var(--line)) 16.5%, transparent), transparent 70%);
+  --wash-2: radial-gradient(110% 110% at 100% 0%, color-mix(in srgb, var(--c2, var(--line)) 12.75%, transparent), transparent 68%);
+}
+
+.card-wash {
+  background: var(--wash-1), var(--wash-2), var(--surface);
+}
+
+/* One bright streak runs around a faintly tinted edge. */
+.card-mega {
+  border-width: 2px;
+  border-color: transparent;
+  background:
+    var(--wash-1) padding-box,
+    var(--wash-2) padding-box,
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    conic-gradient(
+        from var(--card-angle),
+        transparent 0 62%,
+        color-mix(in srgb, var(--c2, var(--line)) 60%, transparent) 82%,
+        var(--c1, var(--line)) 97%,
+        transparent 100%
+      )
+      border-box,
+    linear-gradient(
+        color-mix(in srgb, var(--c1, var(--line)) 22%, var(--line)),
+        color-mix(in srgb, var(--c1, var(--line)) 22%, var(--line))
+      )
+      border-box;
+  animation: card-comet 3.2s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-mega {
+    animation: none;
+  }
+}
