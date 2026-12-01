@@ -51,10 +51,21 @@ export function TeamCard({ index, view, onEdit }: TeamCardProps) {
     );
   }
 
+  // Type colours for the outline: a Mega's comet, or the still wash on other cards.
+  const [first, second] = types;
+  const cardColors = first
+    ? ({
+        "--c1": typeColorVar(first),
+        // A single-type Mega uses a lighter tint of its type as the second colour.
+        "--c2": second ? typeColorVar(second) : typeTint(first, 45),
+      } as React.CSSProperties)
+    : undefined;
+
   return (
     <article
       aria-label={displayName}
-      className={`group @container relative flex min-h-[164px] flex-col gap-2 rounded-3xl border border-hairline bg-panel p-3 ${CARD_MOTION}`}
+      style={cardColors}
+      className={`group @container relative flex min-h-[164px] flex-col gap-2 rounded-3xl border p-3 ${details.megaForm ? "card-mega" : "card-wash border-hairline"} ${CARD_MOTION}`}
     >
       <header className="flex items-center gap-3">
         <span
