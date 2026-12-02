@@ -25,7 +25,6 @@ export function WeaknessAlertsPanel({ analytics }: WeaknessAlertsPanelProps) {
               return (
                 <li
                   key={alert.attackingType}
-                  role="alert"
                   className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-3 py-2.5 animate-slide-up ${
                     critical ? "bg-alert/5" : "bg-warn/5"
                   }`}

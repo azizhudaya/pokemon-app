@@ -6,6 +6,7 @@ import { TeamBuilder } from "@/features/team-builder/team-builder";
 import { AnalyticsColumn } from "@/features/analytics/analytics-column";
 import { GameModeProvider } from "@/store/game-mode-context";
 import { ResponsiveCollapseWatcher } from "./responsive-collapse-watcher";
+import { MobileAnalysis } from "@/features/analytics/mobile-analysis";
 import { useUiStore } from "@/store/ui-store";
 import { SharedTeamBanner } from "@/features/share/shared-team-banner";
 import type { GameMode } from "@/types/team";
@@ -32,7 +33,8 @@ export function BuilderShell({ gameMode }: BuilderShellProps) {
   return (
     <GameModeProvider mode={gameMode}>
       <ResponsiveCollapseWatcher />
-      <div className="min-h-screen flex flex-col">
+      {/* Bottom room so the phone analysis bar never covers the footer. */}
+      <div className="min-h-screen flex flex-col pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0">
         <AppHeader />
         <main className={mainGridClass}>
           <ClientOnly
@@ -47,10 +49,11 @@ export function BuilderShell({ gameMode }: BuilderShellProps) {
               <TeamBuilder />
             </div>
             {analyticsHidden ? null : (
-              <aside className="min-w-0">
+              <aside className="hidden min-w-0 lg:block">
                 <AnalyticsColumn />
               </aside>
             )}
+            <MobileAnalysis />
           </ClientOnly>
         </main>
         <footer className="border-t border-hairline py-6">

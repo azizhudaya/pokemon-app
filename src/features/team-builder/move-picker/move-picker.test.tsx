@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitForElementToBeRemoved, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { getLegalMoves, getRemovedMoves, type RegulationDex } from "@/lib/regulation";
@@ -370,12 +370,13 @@ describe("on a phone", () => {
     }
   });
 
-  it("closes with Done, restoring scroll", async () => {
+  it("has no Done button and closes by tapping the handle, restoring scroll", async () => {
     const user = setup();
     await user.click(opener());
     await user.click(option("Protect"));
-    await user.click(screen.getByRole("button", { name: "Done" }));
-    expect(sheet()).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Done" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Close moves" }));
+    await waitForElementToBeRemoved(sheet);
     expect(document.body.style.overflow).toBe("");
     expect(chips()).toEqual(["Remove Protect"]);
   });
@@ -387,7 +388,7 @@ describe("on a phone", () => {
     await user.keyboard("{Escape}");
     expect(sheet()).toBeInTheDocument();
     await user.keyboard("{Escape}");
-    expect(sheet()).not.toBeInTheDocument();
+    await waitForElementToBeRemoved(sheet);
   });
 
   it("keeps Tab inside the sheet", async () => {

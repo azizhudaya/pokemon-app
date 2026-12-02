@@ -8,6 +8,8 @@ import {
   useState,
 } from "react";
 import { useDebouncedValue } from "@/components/ui/hooks/use-debounced-value";
+import { useMediaQuery } from "@/components/ui/hooks/use-media-query";
+import { PHONE_QUERY, SelectSheet } from "./select-sheet";
 import { substringMatch } from "@/lib/search/substring-match";
 import { HighlightedText } from "./highlighted-text";
 import { ChevronDown, X } from "lucide-react";
@@ -46,6 +48,10 @@ export function SearchableSelect({
 }: Props) {
   const id = useId();
   const listboxId = useId();
+  const labelId = useId();
+  const valueId = useId();
+  const phone = useMediaQuery(PHONE_QUERY);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const [rawQuery, setRawQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -101,6 +107,67 @@ export function SearchableSelect({
       inputRef.current?.blur();
     }
   };
+
+  if (phone) {
+    // Phones: the field is a button that opens the options in a bottom sheet.
+    return (
+      <div className="flex flex-col gap-1.5">
+        <span id={labelId} className="label">
+          {label}
+        </span>
+        <div className="field flex items-center gap-1 p-0">
+          <button
+            type="button"
+            id={id}
+            aria-haspopup="dialog"
+            aria-expanded={sheetOpen}
+            aria-labelledby={`${labelId} ${valueId}`}
+            disabled={disabled}
+            onClick={() => setSheetOpen(true)}
+            className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 px-3 text-left text-sm disabled:cursor-not-allowed"
+          >
+            {leading ? <span className="flex shrink-0">{leading}</span> : null}
+            <span id={valueId} className={`truncate ${selectedLabel ? "text-fg" : "text-fg-muted"}`}>
+              {selectedLabel || `Choose ${label.toLowerCase()}`}
+            </span>
+          </button>
+          {value && clearable ? (
+            <button
+              type="button"
+              onClick={() => onChange("")}
+              className="mr-1 flex size-9 shrink-0 items-center justify-center rounded-full text-fg-muted transition-colors hover:bg-hairline hover:text-fg"
+              aria-label={`Clear ${label}`}
+            >
+              <X size={16} strokeWidth={2} aria-hidden />
+            </button>
+          ) : (
+            <ChevronDown size={16} strokeWidth={1.75} className="pointer-events-none mr-3 shrink-0 text-fg-muted" aria-hidden />
+          )}
+        </div>
+        {sheetOpen ? (
+          <SelectSheet
+            label={label}
+            options={filteredOptions}
+            totalCount={options.length}
+            getKey={(opt) => opt.value || "empty"}
+            isSelected={(opt) => opt.value === value}
+            isDisabled={(opt) => Boolean(opt.disabled)}
+            renderOption={(opt) => (
+              <HighlightedText text={opt.label} ranges={substringMatch(opt.label, debouncedQuery).ranges} />
+            )}
+            onPick={(opt) => onChange(opt.value)}
+            query={rawQuery}
+            onQueryChange={setRawQuery}
+            empty={emptyMessage}
+            onClose={() => {
+              setSheetOpen(false);
+              setRawQuery("");
+            }}
+          />
+        ) : null}
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-1.5">

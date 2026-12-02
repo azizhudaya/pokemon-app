@@ -19,7 +19,8 @@ export function ResponsiveCollapseWatcher() {
       }, 150);
     };
 
-    handleChange(mql);
+    // The first check runs at once so a phone never flashes the desktop column.
+    applyResponsiveCollapse(!mql.matches);
     mql.addEventListener("change", handleChange as (e: MediaQueryListEvent) => void);
     return () => {
       mql.removeEventListener("change", handleChange as (e: MediaQueryListEvent) => void);

@@ -2,6 +2,15 @@
 
 import { useEffect, type RefObject } from "react";
 
+const FOCUSABLE = [
+  "a[href]",
+  "button:not(:disabled)",
+  "input:not(:disabled)",
+  "select:not(:disabled)",
+  "textarea:not(:disabled)",
+  '[tabindex]:not([tabindex="-1"])',
+].join(", ");
+
 /**
  * Keyboard behaviour of a modal: focus moves in and returns on close, Tab stays
  * inside, and Escape asks to close unless something inside already used it.
@@ -24,9 +33,7 @@ export function useModalDialog(
         event.preventDefault();
         onEscape();
       } else if (event.key === "Tab" && panelRef.current) {
-        const targets = Array.from(
-          panelRef.current.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled)"),
-        );
+        const targets = Array.from(panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE));
         if (targets.length === 0) return;
         event.preventDefault();
         const at = targets.indexOf(document.activeElement as HTMLElement);

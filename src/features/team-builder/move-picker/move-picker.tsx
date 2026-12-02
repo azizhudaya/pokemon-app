@@ -131,9 +131,14 @@ export function MovePicker({
       onChange(value.slice(0, -1));
     } else if (event.key === "Escape") {
       if (!open) return;
-      event.preventDefault();
-      if (query) setQuery("");
-      else close();
+      if (query) {
+        event.preventDefault();
+        setQuery("");
+      } else if (!phone) {
+        event.preventDefault();
+        close();
+      }
+      // On a phone the sheet hears it and slides itself closed.
     } else if (event.key === "Tab") {
       // The sheet is modal: Tab moves within it instead.
       if (!phone) close();

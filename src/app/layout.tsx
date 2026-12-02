@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { QueryProvider } from "@/features/pokemon-data/query-provider";
@@ -27,6 +27,11 @@ export const metadata: Metadata = {
   title: "VGC Analyzer",
   description:
     "Build a VGC team and see its weaknesses, coverage, and speed at a glance.",
+};
+
+// Draw under the notch and home bar so env(safe-area-inset-*) has values.
+export const viewport: Viewport = {
+  viewportFit: "cover",
 };
 
 export default function RootLayout({

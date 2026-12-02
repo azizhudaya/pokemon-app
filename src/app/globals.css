@@ -141,6 +141,17 @@ body {
   font-family: var(--font-geist-sans), -apple-system, system-ui, sans-serif;
   font-size: 0.9375rem;
   line-height: 1.5;
+  /* viewport-fit=cover: keep content clear of the notch in landscape. */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+/* Below lg the analysis bar sits over the bottom of the page; keep focused
+   fields scrolled clear of it. */
+@media (max-width: 1023.98px) {
+  html {
+    scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
 }
 
 ::selection {

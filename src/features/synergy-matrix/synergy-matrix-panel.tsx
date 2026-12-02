@@ -21,15 +21,16 @@ export function SynergyMatrixPanel({ analytics }: SynergyMatrixPanelProps) {
       {filledSlotCount === 0 ? (
         <p className="px-5 pb-5 text-sm text-fg-muted">Add a Pokémon to see how it takes each attacking type.</p>
       ) : (
-        <table className="w-full min-w-[440px] border-collapse text-sm">
+        // Phones get short headings and tighter cells so all six columns fit ~330px.
+        <table className="w-full border-collapse text-sm sm:min-w-[440px]">
           <thead>
             <tr className="text-caption text-fg-muted">
-              <th scope="col" className="sticky left-0 z-10 bg-panel py-2 pl-5 pr-2 text-left font-medium">Attack</th>
-              <th scope="col" className="px-2 py-2 text-right font-medium">Immune</th>
-              <th scope="col" className="px-2 py-2 text-right font-medium">Resist</th>
-              <th scope="col" className="px-2 py-2 text-right font-medium">Neutral</th>
-              <th scope="col" className="px-2 py-2 text-right font-medium">Weak</th>
-              <th scope="col" className="py-2 pl-2 pr-5 text-right font-medium">4×</th>
+              <th scope="col" className="sticky left-0 z-10 bg-panel py-2 pl-4 pr-1.5 text-left font-medium sm:pl-5 sm:pr-2">Attack</th>
+              <ColumnHead full="Immune" short="Imm" />
+              <ColumnHead full="Resist" short="Res" />
+              <ColumnHead full="Neutral" short="Neu" />
+              <ColumnHead full="Weak" />
+              <th scope="col" className="py-2 pl-1.5 pr-4 text-right font-medium sm:pl-2 sm:pr-5">4×</th>
             </tr>
           </thead>
           <tbody>
@@ -40,6 +41,24 @@ export function SynergyMatrixPanel({ analytics }: SynergyMatrixPanelProps) {
         </table>
       )}
     </Panel>
+  );
+}
+
+/** A column heading that shortens on phones while keeping the full name for screen readers. */
+function ColumnHead({ full, short }: { full: string; short?: string }) {
+  return (
+    <th scope="col" className="px-1.5 py-2 text-right font-medium sm:px-2">
+      {short ? (
+        <>
+          <span aria-hidden className="sm:hidden">
+            {short}
+          </span>
+          <span className="sr-only sm:not-sr-only">{full}</span>
+        </>
+      ) : (
+        full
+      )}
+    </th>
   );
 }
 
@@ -56,7 +75,7 @@ function MatrixRow({
 
   return (
     <tr className={`border-t border-hairline ${isMajorWeak ? "bg-alert/5" : ""}`}>
-      <th scope="row" className={`sticky left-0 z-10 py-1.5 pl-5 pr-2 text-left font-normal ${isMajorWeak ? "bg-[color-mix(in_srgb,var(--alert)_5%,white)]" : "bg-panel"}`}>
+      <th scope="row" className={`sticky left-0 z-10 py-1.5 pl-4 pr-1.5 text-left font-normal sm:pl-5 sm:pr-2 ${isMajorWeak ? "bg-[color-mix(in_srgb,var(--alert)_5%,white)]" : "bg-panel"}`}>
         <TypeBadge type={column.attackingType} size="xs" variant="outline" />
       </th>
       <Cell value={column.immuneCount} tone="good" />
@@ -88,7 +107,7 @@ function Cell({
             ? "text-alert font-semibold"
             : "text-fg-dim";
   return (
-    <td className={`mono py-1.5 text-right ${last ? "pl-2 pr-5" : "px-2"} ${color}`}>
+    <td className={`mono py-1.5 text-right ${last ? "pl-1.5 pr-4 sm:pl-2 sm:pr-5" : "px-1.5 sm:px-2"} ${color}`}>
       {value === 0 ? "–" : value}
     </td>
   );

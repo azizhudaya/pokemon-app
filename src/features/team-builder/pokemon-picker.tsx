@@ -15,6 +15,9 @@ import {
 } from "@/features/pokemon-data/hooks";
 import { useDebouncedValue } from "@/components/ui/hooks/use-debounced-value";
 import { usePopoverPosition } from "@/components/ui/popover/use-popover-position";
+import { useMediaQuery } from "@/components/ui/hooks/use-media-query";
+import { PHONE_QUERY, SelectSheet } from "@/components/ui/select-sheet";
+import { ChevronDown } from "lucide-react";
 import { humanizeSlug } from "@/lib/pokeapi/display";
 import { X } from "lucide-react";
 
@@ -42,6 +45,8 @@ export function PokemonPicker({ value, onSelect }: PokemonPickerProps) {
   const anchorRef = useRef<HTMLDivElement>(null);
   const listStyle = usePopoverPosition(open, anchorRef, LIST_LIMITS);
   const listboxId = useId();
+  const phone = useMediaQuery(PHONE_QUERY);
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   const debouncedQuery = useDebouncedValue(rawQuery, 300);
 
@@ -104,6 +109,65 @@ export function PokemonPicker({ value, onSelect }: PokemonPickerProps) {
     ? (entries.find((entry) => entry.key === selectedKey)?.displayName ?? humanizeSlug(value.name))
     : "";
   const placeholder = isLoading ? "Loading Pokédex…" : isError ? "Pokédex unavailable" : "Choose a Pokémon";
+
+  if (phone) {
+    // Phones: the name is a button that opens the Pokédex in a bottom sheet.
+    return (
+      <div>
+        <div className="-mx-2 flex items-center gap-2 rounded-xl px-2 py-1">
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            aria-expanded={sheetOpen}
+            aria-label={displayValue ? `Pokémon: ${displayValue}. Change` : "Choose a Pokémon"}
+            disabled={isLoading || isError}
+            onClick={() => setSheetOpen(true)}
+            className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left disabled:cursor-not-allowed"
+          >
+            <span
+              className={`truncate text-base font-semibold tracking-snug ${displayValue ? "text-fg" : "font-medium text-fg-muted"}`}
+            >
+              {displayValue || placeholder}
+            </span>
+            <ChevronDown size={16} strokeWidth={1.75} aria-hidden className="shrink-0 text-fg-muted" />
+          </button>
+          {value ? (
+            <button
+              type="button"
+              onClick={() => onSelect(null)}
+              aria-label="Remove Pokémon"
+              className="flex size-9 shrink-0 items-center justify-center rounded-full text-fg-muted transition-colors hover:bg-void hover:text-fg"
+            >
+              <X size={16} strokeWidth={2} aria-hidden />
+            </button>
+          ) : null}
+        </div>
+        {sheetOpen ? (
+          <SelectSheet
+            label="Pokémon"
+            options={suggestions}
+            totalCount={entries.length}
+            getKey={(entry) => entry.key}
+            isSelected={(entry) => entry.key === selectedKey}
+            renderOption={(entry) => (
+              <>
+                <span className="min-w-0 flex-1 truncate">{entry.displayName}</span>
+                <span className="mono text-caption text-fg-muted">#{entry.dexNo}</span>
+              </>
+            )}
+            onPick={handleSelect}
+            query={rawQuery}
+            onQueryChange={setRawQuery}
+            empty={`No Pokémon${regulationLabel ? ` in ${regulationLabel}` : ""} match "${debouncedQuery.trim()}"`}
+            onClose={() => {
+              setSheetOpen(false);
+              setRawQuery("");
+            }}
+          />
+        ) : null}
+      </div>
+    );
+  }
 
   return (
     <div ref={anchorRef}>
