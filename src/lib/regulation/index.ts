@@ -6,7 +6,7 @@ import { REGULATIONS, type RegulationInfo } from "@/data/champions/regulations";
 import { POKEMON_TYPES, type MoveInfo, type PokemonSpecies } from "@/types/pokemon";
 import type { RegulationData, RegulationItem, RegulationMega, RegulationSpecies } from "./types";
 
-type LoadableRegulation = RegulationInfo & Required<Pick<RegulationInfo, "load">>;
+export type LoadableRegulation = RegulationInfo & Required<Pick<RegulationInfo, "load">>;
 
 /** A loaded regulation, indexed for lookups and mapped to the app's shapes. */
 export interface RegulationDex {
@@ -41,6 +41,28 @@ export function getActiveRegulation(
     .sort((a, b) => a.startsOn.localeCompare(b.startsOn));
   const today = dayOf(now);
   return loadable.filter((r) => r.startsOn <= today).at(-1) ?? loadable[0];
+}
+
+/** A regulation with data, by id. */
+export function findRegulation(
+  id: string | null | undefined,
+  regulations: readonly RegulationInfo[] = REGULATIONS,
+): LoadableRegulation | undefined {
+  return regulations.find((r): r is LoadableRegulation => r.id === id && Boolean(r.load));
+}
+
+/**
+ * The regulations a player can pick, newest first: the active one plus older
+ * ones still played somewhere.
+ */
+export function selectableRegulations(
+  now: Date = new Date(),
+  regulations: readonly RegulationInfo[] = REGULATIONS,
+): LoadableRegulation[] {
+  const active = getActiveRegulation(now, regulations);
+  return regulations
+    .filter((r): r is LoadableRegulation => Boolean(r.load) && !r.retired && r.startsOn <= active.startsOn)
+    .sort((a, b) => b.startsOn.localeCompare(a.startsOn));
 }
 
 export function createRegulationDex(info: RegulationInfo, data: RegulationData): RegulationDex {

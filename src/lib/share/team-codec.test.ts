@@ -80,4 +80,10 @@ describe("team codec", () => {
     expect(readShareParam("#t=abc")).toBe("abc");
     expect(readShareParam("")).toBeNull();
   });
+
+  it("carries a Champions team's regulation in the query", () => {
+    expect(buildShareUrl("https://app.afhs.my.id", "/vgc/champions/", "abc", "m-c")).toBe(
+      "https://app.afhs.my.id/vgc/champions/?reg=m-c#t=abc",
+    );
+  });
 });

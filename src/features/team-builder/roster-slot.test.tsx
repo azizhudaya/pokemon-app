@@ -1,15 +1,15 @@
 import "@testing-library/jest-dom";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useChampionsTeamStore } from "@/store/team-store";
+import { championsTeamStore } from "@/store/team-store";
 import { loadTestRegulation } from "@/test-utils/regulation";
 import { renderApp } from "@/test-utils/render";
 import { RosterSlot } from "./roster-slot";
 
 beforeAll(() => loadTestRegulation());
-beforeEach(() => useChampionsTeamStore.getState().clearTeam());
+beforeEach(() => championsTeamStore("m-c").getState().clearTeam());
 
-const store = () => useChampionsTeamStore.getState();
+const store = () => championsTeamStore("m-c").getState();
 const slot = () => store().roster[0];
 const charizard = { id: 6, name: "charizard" };
 const garchomp = { id: 445, name: "garchomp" };

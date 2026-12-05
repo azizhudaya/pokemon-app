@@ -1,10 +1,11 @@
 "use client";
 
-import { create } from "zustand";
-import { persist, createJSONStorage } from "zustand/middleware";
+import { create, useStore } from "zustand";
+import { persist, createJSONStorage, type StateStorage } from "zustand/middleware";
 import type { PokemonType } from "@/types/pokemon";
 import type { EVPresetId, EVSpread, GameMode, Nature, TeamSlot } from "@/types/team";
 import { useGameMode } from "./game-mode-context";
+import { useTeamSheetId } from "@/lib/regulation/use-regulation-data";
 import { normalizeSlotForMode } from "@/lib/stat-system";
 import { isCompatible } from "@/lib/game-mode/mega-evolution-map";
 
@@ -82,7 +83,23 @@ const newSlotFor = ({ id, name }: SpeciesRef): TeamSlot => ({
   speciesName: name,
 });
 
-function createTeamStore(gameMode: GameMode) {
+/** Where every Champions team lived before each regulation got its own sheet. */
+export const LEGACY_CHAMPIONS_KEY = "vgc-analyzer:team:champions";
+
+/**
+ * localStorage, except that a regulation sheet saved for the first time starts
+ * from the one Champions team players had before sheets were split. That team
+ * stays where it was, so going back to an older release loses nothing.
+ */
+const seededFromLegacy: StateStorage = {
+  getItem: (name) => localStorage.getItem(name) ?? localStorage.getItem(LEGACY_CHAMPIONS_KEY),
+  setItem: (name, value) => localStorage.setItem(name, value),
+  removeItem: (name) => localStorage.removeItem(name),
+};
+
+type TeamStore = ReturnType<typeof createTeamStore>;
+
+function createTeamStore(gameMode: GameMode, sheet?: string) {
   return create<TeamState>()(
     persist(
       (set) => {
@@ -149,8 +166,8 @@ function createTeamStore(gameMode: GameMode) {
         };
       },
       {
-        name: `vgc-analyzer:team:${gameMode}`,
-        storage: createJSONStorage(() => localStorage),
+        name: sheet ? `vgc-analyzer:team:${gameMode}:${sheet}` : `vgc-analyzer:team:${gameMode}`,
+        storage: createJSONStorage(() => (sheet ? seededFromLegacy : localStorage)),
         // v2: Champions teams store stat points (0–32) instead of EVs.
         version: 2,
         migrate: (persisted) => {
@@ -166,14 +183,25 @@ function createTeamStore(gameMode: GameMode) {
   );
 }
 
-export const useChampionsTeamStore = createTeamStore("champions");
 export const useSvTeamStore = createTeamStore("sv");
 
+const championsSheets = new Map<string, TeamStore>();
+
+/** The Champions team sheet for one regulation; each regulation keeps its own team. */
+export function championsTeamStore(regulationId: string): TeamStore {
+  let store = championsSheets.get(regulationId);
+  if (!store) {
+    store = createTeamStore("champions", regulationId);
+    championsSheets.set(regulationId, store);
+  }
+  return store;
+}
+
+/** The team being edited: the Scarlet & Violet team, or the chosen regulation's sheet. */
 export function useTeamStore<T>(selector: (state: TeamState) => T): T {
   const gameMode = useGameMode();
-  const fromChampions = useChampionsTeamStore(selector);
-  const fromSv = useSvTeamStore(selector);
-  return gameMode === "champions" ? fromChampions : fromSv;
+  const sheet = useTeamSheetId();
+  return useStore(gameMode === "champions" ? championsTeamStore(sheet) : useSvTeamStore, selector);
 }
 
 export function useRosterSlot(index: number): TeamSlot {

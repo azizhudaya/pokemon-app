@@ -1,10 +1,10 @@
 import { loadTestRegulation } from "@/test-utils/regulation";
-import { useChampionsTeamStore } from "./team-store";
+import { championsTeamStore } from "./team-store";
 
 beforeAll(() => loadTestRegulation());
-beforeEach(() => useChampionsTeamStore.getState().clearTeam());
+beforeEach(() => championsTeamStore("m-c").getState().clearTeam());
 
-const store = () => useChampionsTeamStore.getState();
+const store = () => championsTeamStore("m-c").getState();
 const slot = (index = 0) => store().roster[index];
 const charizard = { id: 6, name: "charizard" };
 

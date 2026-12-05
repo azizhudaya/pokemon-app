@@ -4,8 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PanelRightClose, PanelRightOpen } from "lucide-react";
 import { useUiStore } from "@/store/ui-store";
-import { useRegulationData } from "@/lib/regulation/use-regulation-data";
+import { useRegulationChoice } from "@/lib/regulation/use-regulation-data";
 import { ENABLE_SV } from "@/lib/feature-flags";
+import { useGameMode } from "@/store/game-mode-context";
 
 function GameSwitch() {
   const isSv = usePathname()?.startsWith("/scarlet-violet") ?? false;
@@ -21,8 +22,39 @@ function GameSwitch() {
   );
 }
 
+/** Picks the Champions regulation set; tournaments still on an older one need it. */
+function RegulationSwitch() {
+  const { selectedId, options, select } = useRegulationChoice();
+  if (options.length < 2) {
+    const only = options[0];
+    return only ? (
+      <span
+        title="Pokémon Champions regulation set"
+        className="mono rounded-full border border-hairline-strong px-2 py-0.5 text-[11px] font-medium text-fg-dim"
+      >
+        {only.label}
+      </span>
+    ) : null;
+  }
+  return (
+    <div role="group" aria-label="Regulation set" className="seg">
+      {options.map((regulation) => (
+        <button
+          key={regulation.id}
+          type="button"
+          aria-pressed={regulation.id === selectedId}
+          title={`Pokémon Champions ${regulation.label} (${regulation.startsOn} to ${regulation.endsOn})`}
+          onClick={() => void select(regulation.id)}
+        >
+          {regulation.label.replace(/^Reg /, "")}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function AppHeader() {
-  const regulation = useRegulationData().dex?.info.label;
+  const champions = useGameMode() === "champions";
   const analyticsHidden = useUiStore((state) => state.analyticsHidden);
   const toggleAnalyticsHidden = useUiStore((state) => state.toggleAnalyticsHidden);
 
@@ -35,14 +67,7 @@ export function AppHeader() {
         <div className="flex items-center gap-2.5">
           <span aria-hidden className="size-2 rounded-full bg-fill" />
           <span className="text-body font-semibold tracking-snug text-fg">VGC Analyzer</span>
-          {regulation ? (
-            <span
-              title="Pokémon Champions regulation set"
-              className="mono rounded-full border border-hairline-strong px-2 py-0.5 text-[11px] font-medium text-fg-dim"
-            >
-              {regulation}
-            </span>
-          ) : null}
+          {champions ? <RegulationSwitch /> : null}
         </div>
 
         {ENABLE_SV ? <GameSwitch /> : null}

@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { getTemplatesForMode } from "@/data/templates";
+import { REGULATIONS } from "@/data/champions/regulations";
+import { useRegulationData } from "@/lib/regulation/use-regulation-data";
 import { useGameMode } from "@/store/game-mode-context";
 import { useTeamStore } from "@/store/team-store";
 import type { TeamTemplate } from "@/types/team";
@@ -18,7 +20,12 @@ export function TemplatesModal({ open, onClose }: TemplatesModalProps) {
   const roster = useTeamStore((state) => state.roster);
   const [pendingTemplate, setPendingTemplate] = useState<TeamTemplate | null>(null);
 
-  const templates = getTemplatesForMode(gameMode);
+  const regulationId = useRegulationData().dex?.info.id;
+  // Teams from the chosen regulation first; older ones still make good starts.
+  const templates = [...getTemplatesForMode(gameMode)].sort(
+    (a, b) => Number(b.regulation === regulationId) - Number(a.regulation === regulationId),
+  );
+  const regulationLabel = (id?: string) => REGULATIONS.find((r) => r.id === id)?.label;
   const hasExistingRoster = roster.some((slot) => slot.speciesId !== null);
 
   const confirmAndLoad = useCallback(
@@ -88,11 +95,21 @@ export function TemplatesModal({ open, onClose }: TemplatesModalProps) {
             >
               <div className="flex items-start justify-between gap-2">
                 <span className="text-body font-semibold tracking-snug text-fg">{template.name}</span>
-                {template.archetype ? (
-                  <span className="shrink-0 rounded-full bg-void px-2 py-0.5 text-[11px] font-medium text-fg-dim">
-                    {template.archetype}
-                  </span>
-                ) : null}
+                <span className="flex shrink-0 gap-1">
+                  {template.regulation && template.regulation !== regulationId ? (
+                    <span
+                      title="Built for an older regulation set: some picks may not be legal in this one"
+                      className="mono rounded-full border border-hairline-strong px-2 py-0.5 text-[11px] font-medium text-fg-dim"
+                    >
+                      {regulationLabel(template.regulation)}
+                    </span>
+                  ) : null}
+                  {template.archetype ? (
+                    <span className="rounded-full bg-void px-2 py-0.5 text-[11px] font-medium text-fg-dim">
+                      {template.archetype}
+                    </span>
+                  ) : null}
+                </span>
               </div>
               {template.description ? (
                 <span className="text-sm leading-relaxed text-fg-dim">{template.description}</span>

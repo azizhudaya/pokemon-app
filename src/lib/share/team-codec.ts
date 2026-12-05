@@ -133,7 +133,12 @@ export function readShareParam(hash: string): string | null {
   return params.get(SHARE_HASH_KEY);
 }
 
-/** Builds a share URL for the page the user is on (`origin + pathname`). */
-export function buildShareUrl(origin: string, pathname: string, encoded: string): string {
-  return `${origin}${pathname}#${SHARE_HASH_KEY}=${encoded}`;
+/**
+ * Builds a share URL for the page the user is on (`origin + pathname`). A
+ * Champions team carries its regulation (`?reg=m-c`), so it opens on the same
+ * one for whoever follows the link.
+ */
+export function buildShareUrl(origin: string, pathname: string, encoded: string, regulationId?: string): string {
+  const query = regulationId ? `?reg=${encodeURIComponent(regulationId)}` : "";
+  return `${origin}${pathname}${query}#${SHARE_HASH_KEY}=${encoded}`;
 }

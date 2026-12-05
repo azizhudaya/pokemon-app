@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTeamStore } from "@/store/team-store";
 import { useGameMode } from "@/store/game-mode-context";
 import { buildShareUrl, encodeTeam } from "@/lib/share/team-codec";
+import { useRegulationData } from "@/lib/regulation/use-regulation-data";
 import { shortenUrl, SIGN_IN_URL, type ShortenResult } from "@/lib/share/shortener";
 import { CloseButton } from "@/components/ui/close-button";
 
@@ -31,6 +32,8 @@ function useCopy() {
 export function ShareModal({ open, onClose }: ShareModalProps) {
   const roster = useTeamStore((state) => state.roster);
   const gameMode = useGameMode();
+  const loadedRegulation = useRegulationData().dex?.info.id;
+  const regulationId = gameMode === "champions" ? loadedRegulation : undefined;
   const { copied, copy } = useCopy();
   const [shorten, setShorten] = useState<ShortenState>({ status: "idle" });
 
@@ -38,8 +41,8 @@ export function ShareModal({ open, onClose }: ShareModalProps) {
     if (!open) return null;
     const encoded = encodeTeam(roster, gameMode);
     if (!encoded) return null;
-    return buildShareUrl(window.location.origin, window.location.pathname, encoded);
-  }, [open, roster, gameMode]);
+    return buildShareUrl(window.location.origin, window.location.pathname, encoded, regulationId);
+  }, [open, roster, gameMode, regulationId]);
 
   // A changed team invalidates a previously shortened link.
   const [trackedUrl, setTrackedUrl] = useState(longUrl);

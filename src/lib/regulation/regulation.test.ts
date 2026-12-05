@@ -2,6 +2,7 @@ import { POKEMON_TYPES } from "@/types/pokemon";
 import { REGULATIONS } from "@/data/champions/regulations";
 import {
   findMega,
+  findRegulation,
   getActiveRegulation,
   getLegalMoves,
   getMegas,
@@ -10,6 +11,7 @@ import {
   isMegaStone,
   isSpeciesLegal,
   loadRegulation,
+  selectableRegulations,
   type RegulationDex,
 } from "./index";
 
@@ -24,8 +26,13 @@ describe("getActiveRegulation", () => {
     expect(on(2026, 9, 9)).toBe("m-c");
   });
 
+  it("switches to M-D on its first day", () => {
+    expect(on(2026, 12, 1)).toBe("m-c");
+    expect(on(2026, 12, 2)).toBe("m-d");
+  });
+
   it("stays on the newest regulation with data after it ends", () => {
-    expect(on(2026, 12, 20)).toBe("m-c");
+    expect(on(2027, 4, 1)).toBe("m-d");
   });
 
   it("falls back to the oldest regulation before any has started", () => {
@@ -33,8 +40,28 @@ describe("getActiveRegulation", () => {
   });
 
   it("skips an announced regulation that has no data yet", () => {
-    const announced = { id: "m-d", label: "Reg M-D", startsOn: "2026-12-02", endsOn: "2027-02-01" };
-    expect(getActiveRegulation(new Date(2026, 11, 20), [...REGULATIONS, announced]).id).toBe("m-c");
+    const announced = { id: "m-e", label: "Reg M-E", startsOn: "2027-03-03", endsOn: "2027-06-01" };
+    expect(getActiveRegulation(new Date(2027, 3, 1), [...REGULATIONS, announced]).id).toBe("m-d");
+  });
+});
+
+describe("selectableRegulations", () => {
+  const ids = (y: number, m: number, d: number) => selectableRegulations(new Date(y, m - 1, d, 12)).map((r) => r.id);
+
+  it("offers M-D first and keeps M-C for tournaments still on it", () => {
+    expect(ids(2026, 12, 5)).toEqual(["m-d", "m-c"]);
+  });
+
+  it("never offers a retired regulation or one that hasn't started", () => {
+    expect(ids(2026, 11, 1)).toEqual(["m-c"]);
+  });
+});
+
+describe("findRegulation", () => {
+  it("finds a regulation with data by id", () => {
+    expect(findRegulation("m-c")?.label).toBe("Reg M-C");
+    expect(findRegulation("m-z")).toBeUndefined();
+    expect(findRegulation(null)).toBeUndefined();
   });
 });
 
