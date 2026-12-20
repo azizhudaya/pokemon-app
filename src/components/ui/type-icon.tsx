@@ -14,7 +14,7 @@ export function typeColorVar(type: PokemonType): string {
 /** A wash of a type's colour, for sprite backdrops; neutral without a type. */
 export function typeTint(type: PokemonType | undefined, percent: number): string {
   return type
-    ? `color-mix(in srgb, ${typeColorVar(type)} ${percent}%, white)`
+    ? `color-mix(in srgb, ${typeColorVar(type)} ${percent}%, var(--surface))`
     : "var(--surface-sunk)";
 }
 

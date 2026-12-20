@@ -20,6 +20,8 @@ export interface RegulationDex {
   pokemon: ReadonlyMap<number, PokemonSpecies>;
   learnsets: RegulationData["learnsets"];
   removedMoves: RegulationData["removedMoves"];
+  /** Ability slug → one-line description. */
+  abilityDescriptions: ReadonlyMap<string, string>;
 }
 
 /** `YYYY-MM-DD` in the visitor's time zone. */
@@ -80,7 +82,16 @@ export function createRegulationDex(info: RegulationInfo, data: RegulationData):
     pokemon,
     learnsets: data.learnsets,
     removedMoves: data.removedMoves,
+    abilityDescriptions: new Map(Object.entries(data.abilities ?? {})),
   };
+}
+
+/** What an ability does in one line, or undefined if the regulation doesn't know it. */
+export function getAbilityDescription(
+  dex: RegulationDex | null | undefined,
+  slug: string | null,
+): string | undefined {
+  return slug && dex ? dex.abilityDescriptions.get(slug) : undefined;
 }
 
 /** The same note as it reads inside a sentence. */

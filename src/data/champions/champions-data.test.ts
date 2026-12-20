@@ -169,6 +169,16 @@ describe("M-C moves", () => {
   });
 });
 
+describe("ability descriptions", () => {
+  it.each([
+    ["m-c", MC],
+    ["m-b", MB],
+  ])("describes every ability a species or Mega in %s can have", (_, data) => {
+    const slugs = data.species.flatMap((s) => [...s.abilities, ...s.megas.map((m) => m.ability)]).map((a) => a.slug);
+    expect(slugs.filter((slug) => !data.abilities[slug])).toEqual([]);
+  });
+});
+
 describe("saved slugs", () => {
   it("round-trips every name back to its slug", () => {
     const abilities = MC.species.flatMap((s) => [...s.abilities, ...s.megas.map((m) => m.ability)]);

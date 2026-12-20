@@ -6,6 +6,7 @@ import { PanelRightClose, PanelRightOpen } from "lucide-react";
 import { useUiStore } from "@/store/ui-store";
 import { useRegulationData } from "@/lib/regulation/use-regulation-data";
 import { ENABLE_SV } from "@/lib/feature-flags";
+import { ThemeSwitch } from "./theme-switch";
 
 function GameSwitch() {
   const isSv = usePathname()?.startsWith("/scarlet-violet") ?? false;
@@ -47,16 +48,19 @@ export function AppHeader() {
 
         {ENABLE_SV ? <GameSwitch /> : null}
 
-        <button
-          type="button"
-          onClick={toggleAnalyticsHidden}
-          aria-pressed={!analyticsHidden}
-          aria-label={toggleLabel}
-          title={toggleLabel}
-          className="hidden size-9 items-center justify-center rounded-full border border-hairline text-fg-dim transition-colors hover:border-fg hover:text-fg lg:inline-flex"
-        >
-          <ToggleIcon size={16} strokeWidth={1.75} />
-        </button>
+        <div className="flex items-center gap-2">
+          <ThemeSwitch />
+          <button
+            type="button"
+            onClick={toggleAnalyticsHidden}
+            aria-pressed={!analyticsHidden}
+            aria-label={toggleLabel}
+            title={toggleLabel}
+            className="hidden size-9 items-center justify-center rounded-full border border-hairline text-fg-dim transition-colors hover:border-fg hover:text-fg lg:inline-flex"
+          >
+            <ToggleIcon size={16} strokeWidth={1.75} />
+          </button>
+        </div>
       </div>
     </header>
   );

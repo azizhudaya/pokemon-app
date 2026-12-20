@@ -18,7 +18,7 @@ export function MoveBadge({ badge }: MoveBadgeProps) {
       title={badge.description}
       aria-label={badge.description}
       className="mono shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium"
-      style={{ color: tone, background: `color-mix(in srgb, ${tone} 12%, white)` }}
+      style={{ color: tone, background: `color-mix(in srgb, ${tone} 12%, var(--surface))` }}
     >
       {badge.label}
     </span>

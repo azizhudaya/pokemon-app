@@ -117,17 +117,17 @@ function MobileAnalysisBar() {
         aria-expanded={open}
         aria-label={`Open analysis, ${weakness.spoken}, ${coverage.spoken}`}
         hidden={typing && !open}
-        className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-10 touch-none mx-auto flex min-h-14 max-w-[640px] cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-fg px-4 py-2.5 text-left text-sm text-canvas shadow-[0_8px_24px_rgba(0,0,0,0.18)]"
+        className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-10 touch-none mx-auto flex min-h-14 max-w-[640px] cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-bar px-4 py-2.5 text-left text-sm text-on-bar shadow-[0_8px_24px_rgba(0,0,0,0.18)]"
       >
         <span className="font-semibold">Analysis</span>
         <span
           className={`rounded-full px-2 py-0.5 text-caption font-semibold ${
-            alerting ? "bg-alert text-white" : "bg-canvas/15 text-canvas"
+            alerting ? "bg-alert text-white" : "bg-on-bar/15 text-on-bar"
           }`}
         >
           {weakness.short}
         </span>
-        <span className="text-canvas/70">
+        <span className="text-on-bar/70">
           <span className="mono">{coverage.short}</span> coverage
         </span>
         <ChevronUp aria-hidden size={18} strokeWidth={2} className="ml-auto" />

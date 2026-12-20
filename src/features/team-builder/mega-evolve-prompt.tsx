@@ -23,7 +23,7 @@ export function MegaEvolvePrompt({ baseName, megaName, onConfirm, onCancel }: Me
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-fg/25 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4 backdrop-blur-sm"
       onClick={onCancel}
     >
       <div
