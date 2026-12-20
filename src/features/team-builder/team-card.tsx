@@ -1,6 +1,8 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { MoreHorizontal, Plus, Repeat2, Trash2 } from "lucide-react";
+import { useTeamStore } from "@/store/team-store";
 import { useMoves } from "@/features/pokemon-data/hooks";
 import { TypeIcon, typeColorVar, typeTint } from "@/components/ui/type-icon";
 import { Sprite } from "@/components/ui/sprite";
@@ -18,7 +20,10 @@ import { CARD_MOTION, CROSSFADE, GROUP_HOVER_ZOOM } from "@/components/ui/motion
 interface TeamCardProps {
   index: number;
   view: RosterView;
+  /** Opens the editor for this slot. */
   onEdit: (index: number) => void;
+  /** Opens the Pokémon picker for this slot: to fill it, or to replace its Pokémon. */
+  onChoose: (index: number) => void;
 }
 
 /** Stat rows laid out like the in-game team screen: two columns of three. */
@@ -31,9 +36,11 @@ const STAT_LAYOUT: { key: StatKey; label: string }[] = [
   { key: "speed", label: "Speed" },
 ];
 
-export function TeamCard({ index, view, onEdit }: TeamCardProps) {
+export function TeamCard({ index, view, onEdit, onChoose }: TeamCardProps) {
   const details = useSlotDetails(index);
   useDefaultAbility(index);
+  const clearSlot = useTeamStore((state) => state.clearSlot);
+  const [menuOpen, setMenuOpen] = useState(false);
   const { slot, types, displayName, spriteUrl, issues, regulationLabel } = details;
   /** The regulation's label when a value should be flagged against it. */
   const flag = (flagged: boolean) => (flagged ? regulationLabel : undefined);
@@ -42,7 +49,7 @@ export function TeamCard({ index, view, onEdit }: TeamCardProps) {
     return (
       <button
         type="button"
-        onClick={() => onEdit(index)}
+        onClick={() => onChoose(index)}
         className={`flex min-h-[164px] cursor-pointer touch-manipulation items-center justify-center gap-2 rounded-3xl border border-dashed border-hairline-strong text-sm font-medium text-fg-muted hover:text-fg ${CARD_MOTION}`}
       >
         <Plus size={16} strokeWidth={2} aria-hidden />
@@ -65,7 +72,7 @@ export function TeamCard({ index, view, onEdit }: TeamCardProps) {
     <article
       aria-label={displayName}
       style={cardColors}
-      className={`group @container relative flex min-h-[164px] flex-col gap-2 rounded-3xl border p-3 ${details.megaForm ? "card-mega" : "card-wash border-hairline"} ${CARD_MOTION}`}
+      className={`group @container relative flex min-h-[164px] flex-col gap-2 rounded-3xl border p-3 ${details.megaForm ? "card-mega" : "card-wash border-hairline"} ${menuOpen ? "z-20" : ""} ${CARD_MOTION}`}
     >
       <header className="flex items-center gap-3">
         <span
@@ -96,6 +103,15 @@ export function TeamCard({ index, view, onEdit }: TeamCardProps) {
             <Detail term="Item" value={details.itemName} flag={flag(issues.item)} />
           </dl>
         </div>
+        <CardMenu
+          name={displayName}
+          open={menuOpen}
+          onOpenChange={setMenuOpen}
+          onReplace={() => onChoose(index)}
+          onRemove={() => {
+            if (confirm(`Remove ${displayName} from this team?`)) clearSlot(index);
+          }}
+        />
       </header>
 
       <div className="h-px bg-hairline" aria-hidden />
@@ -117,6 +133,96 @@ export function TeamCard({ index, view, onEdit }: TeamCardProps) {
         className="absolute inset-0 cursor-pointer touch-manipulation rounded-3xl"
       />
     </article>
+  );
+}
+
+/**
+ * The card's "more" menu: replace or remove the Pokémon. Sits above the
+ * card-wide button, so pressing it doesn't open the editor.
+ */
+function CardMenu({
+  name,
+  open,
+  onOpenChange,
+  onReplace,
+  onRemove,
+}: {
+  name: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onReplace: () => void;
+  onRemove: () => void;
+}) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    const onDown = (event: globalThis.PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) onOpenChange(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onOpenChange(false);
+        buttonRef.current?.focus();
+      } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        const items = Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+        const at = items.indexOf(document.activeElement as HTMLElement);
+        const step = event.key === "ArrowDown" ? 1 : -1;
+        items[(at + step + items.length) % items.length]?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open, onOpenChange]);
+
+  const choose = (action: () => void) => {
+    onOpenChange(false);
+    action();
+  };
+
+  const item =
+    "flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-left text-sm outline-none hover:bg-void focus-visible:bg-void";
+
+  return (
+    <div ref={rootRef} className="relative z-10 -mt-1 -mr-1 shrink-0 self-start">
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-label={`More for ${name}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => onOpenChange(!open)}
+        className="flex size-9 cursor-pointer touch-manipulation items-center justify-center rounded-full text-fg-muted transition-colors hover:bg-void hover:text-fg aria-expanded:bg-void aria-expanded:text-fg"
+      >
+        <MoreHorizontal size={18} strokeWidth={2} aria-hidden />
+      </button>
+      {open ? (
+        <div
+          ref={menuRef}
+          role="menu"
+          aria-label={`${name} actions`}
+          className="absolute top-10 right-0 w-48 rounded-xl border border-hairline bg-panel p-1 shadow-[0_12px_32px_rgba(0,0,0,0.12)] animate-slide-up"
+        >
+          <button type="button" role="menuitem" onClick={() => choose(onReplace)} className={`${item} text-fg`}>
+            <Repeat2 size={16} strokeWidth={2} aria-hidden className="text-fg-muted" />
+            Replace Pokémon
+          </button>
+          <button type="button" role="menuitem" onClick={() => choose(onRemove)} className={`${item} text-alert`}>
+            <Trash2 size={16} strokeWidth={2} aria-hidden />
+            Remove from team
+          </button>
+        </div>
+      ) : null}
+    </div>
   );
 }
 

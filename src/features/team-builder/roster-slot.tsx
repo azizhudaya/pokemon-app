@@ -2,7 +2,6 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { pickedMoves, useTeamStore } from "@/store/team-store";
-import { PokemonPicker, type PickedPokemon } from "./pokemon-picker";
 import { AbilitySelect } from "./ability-select";
 import { ItemSelect } from "./item-select";
 import { TeraTypeSelect } from "./tera-type-select";
@@ -38,11 +37,9 @@ function Section({ title, children }: { title?: string; children: React.ReactNod
 
 export function RosterSlot({ index }: RosterSlotProps) {
   const details = useSlotDetails(index);
-  const { slot, gameMode, species, speciesQuery, megaForm, types, baseStats, spriteUrl, issues } =
+  const { slot, gameMode, species, speciesQuery, megaForm, types, baseStats, spriteUrl, issues, displayName } =
     details;
   useDefaultAbility(index);
-  const setSpecies = useTeamStore((state) => state.setSpecies);
-  const setSpeciesAsMega = useTeamStore((state) => state.setSpeciesAsMega);
   const setAbility = useTeamStore((state) => state.setAbility);
   const setItem = useTeamStore((state) => state.setItem);
   const setTeraType = useTeamStore((state) => state.setTeraType);
@@ -65,11 +62,6 @@ export function RosterSlot({ index }: RosterSlotProps) {
       : undefined;
   const closePrompt = useCallback(() => setOfferedStone(null), []);
 
-  const pickPokemon = (picked: PickedPokemon | null) => {
-    if (picked?.megaStone) setSpeciesAsMega(index, picked, picked.megaStone);
-    else setSpecies(index, picked);
-  };
-
   const pickItem = (item: string | null) => {
     setItem(index, item);
     setOfferedStone(gameMode === "champions" ? item : null);
@@ -77,8 +69,8 @@ export function RosterSlot({ index }: RosterSlotProps) {
 
   return (
     <article className="panel" aria-label={`Team slot ${index + 1}`}>
-      {/* Identity: the name is the title, and also the search field. */}
-      <div className="flex items-start gap-3 p-5 sm:gap-4">
+      {/* Identity: shown, not changed here. Replacing happens from the team card. */}
+      <div className="flex items-center gap-3 p-5 sm:gap-4">
         <div
           className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl sm:size-20"
           style={{ background: typeTint(types[0], 14) }}
@@ -89,19 +81,10 @@ export function RosterSlot({ index }: RosterSlotProps) {
             fallback={<span className="mono text-caption text-fg-muted">{index + 1}</span>}
           />
         </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-2 pt-0.5">
-          <PokemonPicker
-            value={
-              slot.speciesId !== null && slot.speciesName !== null
-                ? {
-                    id: slot.speciesId,
-                    name: slot.speciesName,
-                    megaStone: megaForm?.megaStoneId,
-                  }
-                : null
-            }
-            onSelect={pickPokemon}
-          />
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <h2 className="truncate font-display text-xl font-bold leading-7 tracking-snug text-fg">
+            {displayName || `Slot ${index + 1}`}
+          </h2>
           {species ? (
             <div className="flex flex-wrap items-center gap-1.5">
               {types.map((type) => (

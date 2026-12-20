@@ -124,7 +124,7 @@ export function SearchableSelect({
             aria-labelledby={`${labelId} ${valueId}`}
             disabled={disabled}
             onClick={() => setSheetOpen(true)}
-            className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 px-3 text-left text-sm disabled:cursor-not-allowed"
+            className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 px-3 text-left text-sm disabled:cursor-default"
           >
             {leading ? <span className="flex shrink-0">{leading}</span> : null}
             <span id={valueId} className={`truncate ${selectedLabel ? "text-fg" : "text-fg-muted"}`}>
@@ -203,7 +203,7 @@ export function SearchableSelect({
             onBlur={() => window.setTimeout(() => setOpen(false), 120)}
             onKeyDown={handleKey}
             placeholder={placeholder}
-            className="w-full bg-transparent px-3 py-2 text-sm text-fg outline-none placeholder:text-fg-muted disabled:text-fg-muted disabled:cursor-not-allowed"
+            className="w-full bg-transparent px-3 py-2 text-sm text-fg outline-none placeholder:text-fg-muted disabled:text-fg-muted disabled:cursor-default"
           />
           {value && clearable ? (
             <button

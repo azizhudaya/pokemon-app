@@ -48,6 +48,7 @@ export function ItemSelect({ value, speciesId, onChange, onRevert, onEvolve }: I
       <ReadOnlyField
         label="Item"
         value={name}
+        note="Locked while Mega Evolved"
         action={
           <button type="button" onClick={onRevert} className="btn self-start">
             Revert to base form

@@ -36,8 +36,12 @@ export function AbilitySelect({ value, abilities, onChange, megaAbility }: Abili
 
   // No dropdown without a choice.
   const only = abilities.length === 1 && !unknown ? abilities[0].displayName : undefined;
-  const fixed = megaAbility ?? only;
-  if (fixed !== undefined) return <ReadOnlyField label="Ability" value={fixed} />;
+  if (megaAbility !== undefined) {
+    return <ReadOnlyField label="Ability" value={megaAbility} note="Set by the Mega form" />;
+  }
+  if (only !== undefined) {
+    return <ReadOnlyField label="Ability" value={only} note="Its only ability" />;
+  }
 
   return (
     <SearchableSelect

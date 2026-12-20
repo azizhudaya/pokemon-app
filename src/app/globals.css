@@ -306,6 +306,13 @@ body {
     border-color: var(--ink);
     background: var(--surface);
   }
+  /* A value that can't be changed: flat, no hover, plain cursor. */
+  .field-locked,
+  .field-locked:hover {
+    border-color: var(--line);
+    background: transparent;
+    cursor: default;
+  }
   /* Slider: hairline track filled up to the value with the brand green.
      The fill width comes from --range-fill, set inline. */
   .range {
