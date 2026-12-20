@@ -12,7 +12,8 @@ const store = () => championsTeamStore("m-c").getState();
 const warning = () => screen.queryByText(/Only one can Mega Evolve per battle/);
 
 describe("Mega Stone warning", () => {
-  it("warns when more than one Pokémon holds a Mega Stone", () => {
+  // The warning is hidden (SHOW_MEGA_STONE_WARNING in team-builder.tsx); re-enable with it.
+  it.skip("warns when more than one Pokémon holds a Mega Stone", () => {
     store().setSpeciesAsMega(0, { id: 6, name: "charizard" }, "charizardite-y");
     store().setSpecies(1, { id: 445, name: "garchomp" });
     store().setItem(1, "garchompite");

@@ -171,7 +171,7 @@ export function BottomSheet({ label, heading, onClose, children, testId, size = 
     <div role="dialog" aria-modal="true" aria-label={label} className="fixed inset-0 z-50" onClick={requestClose}>
       <div
         aria-hidden
-        className="absolute inset-0 bg-fg/25 transition-opacity duration-[280ms]"
+        className="absolute inset-0 bg-scrim transition-opacity duration-[280ms]"
         style={{ opacity: shown ? 1 : 0 }}
       />
       <div

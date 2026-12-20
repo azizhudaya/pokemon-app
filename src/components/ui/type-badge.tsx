@@ -34,7 +34,7 @@ export function TypeBadge({ type, size = "sm", variant = "filled" }: TypeBadgePr
   return (
     <span
       className={`inline-flex items-center rounded-full font-medium text-fg ${s.text} ${s.pad}`}
-      style={{ background: `color-mix(in srgb, ${typeColorVar(type)} 16%, white)` }}
+      style={{ background: `color-mix(in srgb, ${typeColorVar(type)} 16%, var(--surface))` }}
     >
       <TypeIcon type={type} size={s.icon} />
       {name}
