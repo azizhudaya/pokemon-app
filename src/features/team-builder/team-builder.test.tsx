@@ -1,14 +1,14 @@
 import "@testing-library/jest-dom";
 import { screen } from "@testing-library/react";
-import { useChampionsTeamStore } from "@/store/team-store";
+import { championsTeamStore } from "@/store/team-store";
 import { loadTestRegulation } from "@/test-utils/regulation";
 import { renderApp } from "@/test-utils/render";
 import { TeamBuilder } from "./team-builder";
 
 beforeAll(() => loadTestRegulation());
-beforeEach(() => useChampionsTeamStore.getState().clearTeam());
+beforeEach(() => championsTeamStore("m-c").getState().clearTeam());
 
-const store = () => useChampionsTeamStore.getState();
+const store = () => championsTeamStore("m-c").getState();
 const warning = () => screen.queryByText(/Only one can Mega Evolve per battle/);
 
 describe("Mega Stone warning", () => {

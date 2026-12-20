@@ -150,15 +150,19 @@ TDD throughout (`npm test`). Each phase ends green on typecheck, lint and test, 
 - Browser check at about 1440px and 360px: pick Mega Charizard Y; give Garchomp its stone and confirm; Gholdengo's ability is read-only; move list is ordered by type with Champions PP.
 - `/code-review`, then merge to `main`. CI/CD deploys. No manual deploys.
 
-### When M-D lands (around 2026-12-02)
-1. Wait for `@pkmn/mods` to ship it (expected: `champions` becomes M-D and M-C becomes a frozen mod).
-2. Bump the pinned versions, regenerate, set `startsOn`. Until then the app stays on M-C and says so in the header.
-3. Saved teams are re-validated automatically (Phase 6).
+### M-D (done 2026-12-05)
+`@pkmn/mods` still had no M-D release three days into the regulation, so the generator now reads Pokémon Showdown directly:
+1. `scripts/gen-champions-data.mjs` checks out `smogon/pokemon-showdown` at a pinned `SHOWDOWN_COMMIT` into `node_modules/.cache/pokemon-showdown`, builds it, and uses its `Dex`. `@pkmn/dex`, `@pkmn/data` and `@pkmn/mods` are gone; `@pkmn/img` stays for sprites.
+2. Each regulation is a Showdown **format** (`gen9championsvgc2026regmd`, `…regmc`, `…regmb`). Its mod gives stats, learnsets and items, and its rule table gives the bans. Showdown runs M-C on the same `champions` mod as M-D with a banlist of the 24 new species, 8 items and 4 stones. So M-C keeps its roster but carries the v1.3 balance patch, which applies to every regulation.
+3. The header has an M-D / M-C switch. M-D is the default; `?reg=m-c` and a remembered pick override it. A remembered pick is dropped once a newer regulation becomes the default. Share links carry `?reg=`. M-B is `retired`: still loadable, not offered.
+4. Templates carry `regulation`. The M-C Regional teams show a "Reg M-C" tag while M-D is picked.
+
+Next regulation: bump `SHOWDOWN_COMMIT`, add the format to the generator's `REGULATIONS` and to `src/data/champions/regulations.ts`, rerun, and mark the oldest one `retired`.
 
 ### Risks
 | Risk | Mitigation |
 |---|---|
-| `@pkmn` releases lag the game by days. | Label shows the regulation of the data actually loaded. |
+| Showdown data can lag or change after a patch. | Data is pinned to one Showdown commit; the dataset tests check every patch note. |
 | Mapping gaps between Showdown ids and the stored PokeAPI ids. | Generator fails on unmapped entries; tests cover all legal species. |
 | Bundle size from learnsets. | One regulation per dynamic import, legal entries only. |
 | New Mega data changes analytics output. | Snapshot tests for `getEffectiveSlot` before swapping. |

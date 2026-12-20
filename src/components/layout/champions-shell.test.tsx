@@ -1,11 +1,11 @@
 import "@testing-library/jest-dom";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import ScarletVioletPage from "@/app/scarlet-violet/page";
 import { SharedTeamBanner } from "@/features/share/shared-team-banner";
 import { TeraTypeSelect } from "@/features/team-builder/tera-type-select";
 import { encodeTeam } from "@/lib/share/team-codec";
 import { createEmptySlot } from "@/store/team-store";
-import { setRegulationDex } from "@/lib/regulation/use-regulation-data";
+import { getLoadedRegulation } from "@/lib/regulation/use-regulation-data";
 import { loadTestRegulation } from "@/test-utils/regulation";
 import { AppHeader } from "./app-header";
 
@@ -17,6 +17,8 @@ jest.mock("next/navigation", () => ({
 
 afterEach(() => {
   window.location.hash = "";
+  window.history.replaceState(null, "", "/");
+  localStorage.clear();
   replace.mockClear();
 });
 
@@ -28,16 +30,26 @@ describe("Champions-only shell", () => {
     expect(screen.queryByRole("navigation", { name: "Game" })).not.toBeInTheDocument();
   });
 
-  it("shows the regulation of the loaded data", async () => {
+  it("marks the loaded regulation in the regulation switch", async () => {
     await loadTestRegulation();
     render(<AppHeader />);
-    expect(screen.getByText("Reg M-C")).toBeInTheDocument();
+    const group = screen.getByRole("group", { name: "Regulation set" });
+    expect(within(group).getByRole("button", { name: "M-C" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(group).getByRole("button", { name: "M-D" })).toHaveAttribute("aria-pressed", "false");
+    expect(within(group).queryByRole("button", { name: "M-B" })).not.toBeInTheDocument();
   });
 
-  it("loads the regulation on first use", async () => {
-    setRegulationDex(null);
+  it("switches regulation, remembers it and puts it in the address bar", async () => {
+    await loadTestRegulation();
     render(<AppHeader />);
-    expect(await screen.findByText(/^Reg M-[A-Z]$/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "M-D" }));
+    await waitFor(() => expect(getLoadedRegulation()?.info.id).toBe("m-d"));
+    expect(screen.getByRole("button", { name: "M-D" })).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(screen.getByRole("button", { name: "M-C" }));
+    await waitFor(() => expect(getLoadedRegulation()?.info.id).toBe("m-c"));
+    expect(new URLSearchParams(window.location.search).get("reg")).toBe("m-c");
+    expect(JSON.parse(localStorage.getItem("vgc-analyzer:regulation")!)).toMatchObject({ id: "m-c" });
   });
 
   it("redirects /scarlet-violet to Champions, keeping a share link's fragment", () => {

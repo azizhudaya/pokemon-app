@@ -1,27 +1,58 @@
 #!/usr/bin/env node
-// Builds the Champions datasets in src/data/champions/ from Pokémon Showdown
-// data (@pkmn/*, pinned devDependencies; nothing from them ships to the
-// client). PokeAPI is only used here, to keep the ids and slugs saved teams
-// already store. The run fails on any entry it can't map or find a sprite for.
+// Builds the Champions datasets in src/data/champions/ from Pokémon Showdown's
+// own data, checked out at a pinned commit (nothing from it ships to the
+// client). Each regulation is a Showdown format: its mod gives the stats,
+// learnsets and items, and its rule table gives what the regulation bans.
+// PokeAPI is only used here, to keep the ids and slugs saved teams already
+// store. The run fails on any entry it can't map or find a sprite for.
 //
 // Usage: npm run gen:champions
 //
-// When a new regulation ships: bump the pinned @pkmn versions, add it to
-// REGULATIONS below and to src/data/champions/regulations.ts, then rerun.
+// When Showdown updates Champions: bump SHOWDOWN_COMMIT. When a new regulation
+// ships: add its format to REGULATIONS below and to
+// src/data/champions/regulations.ts, then rerun.
 
-import { mkdirSync, writeFileSync } from "node:fs";
-import { Dex } from "@pkmn/dex";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 import { Sprites } from "@pkmn/img";
-import * as championsMC from "@pkmn/mods/champions";
-import * as championsMB from "@pkmn/mods/championsregmb";
 
 const OUT_DIR = new URL("../src/data/champions/", import.meta.url);
 
-// Newest first: older mods inherit from "champions", so it has to load first.
+/** smogon/pokemon-showdown master on 2026-12-05 (Champions v1.3, Reg M-D). */
+const SHOWDOWN_COMMIT = "7aa073fb2e466ad984fa24619312f87e42543a46";
+const SHOWDOWN_DIR = fileURLToPath(new URL("../node_modules/.cache/pokemon-showdown/", import.meta.url));
+
 const REGULATIONS = [
-  { id: "m-c", mod: "champions", data: championsMC },
-  { id: "m-b", mod: "championsregmb", data: championsMB },
+  { id: "m-d", format: "gen9championsvgc2026regmd" },
+  { id: "m-c", format: "gen9championsvgc2026regmc" },
+  { id: "m-b", format: "gen9championsvgc2026regmb" },
 ];
+
+/** Checks out and builds Showdown at SHOWDOWN_COMMIT, once. */
+function showdown() {
+  const git = (...args) => execFileSync("git", ["-C", SHOWDOWN_DIR, ...args], { encoding: "utf8" }).trim();
+  const at = existsSync(`${SHOWDOWN_DIR}/.git`) ? git("rev-parse", "HEAD") : null;
+  if (at !== SHOWDOWN_COMMIT || !existsSync(`${SHOWDOWN_DIR}/dist/sim/dex.js`)) {
+    console.error(`checking out pokemon-showdown ${SHOWDOWN_COMMIT.slice(0, 7)}…`);
+    mkdirSync(SHOWDOWN_DIR, { recursive: true });
+    if (!at) {
+      git("init", "-q");
+      git("remote", "add", "origin", "https://github.com/smogon/pokemon-showdown.git");
+    }
+    git("fetch", "-q", "--depth", "1", "origin", SHOWDOWN_COMMIT);
+    git("checkout", "-q", "--force", "FETCH_HEAD");
+    const run = (cmd, args) => execFileSync(cmd, args, { cwd: SHOWDOWN_DIR, stdio: ["ignore", "ignore", "inherit"] });
+    run("npm", ["install", "--no-audit", "--no-fund", "--ignore-scripts"]);
+    run("node", ["build"]);
+  }
+  const require = createRequire(`${SHOWDOWN_DIR}/package.json`);
+  return require("./dist/sim/dex.js").Dex;
+}
+
+const Dex = showdown();
+const TEXT = Dex.loadTextData();
 
 /** Showdown names whose PokeAPI slug isn't just the slugified name. */
 const POKEAPI_SLUGS = {
@@ -29,6 +60,7 @@ const POKEAPI_SLUGS = {
   Basculegion: "basculegion-male",
   "Basculegion-F": "basculegion-female",
   Gourgeist: "gourgeist-average",
+  "Greninja-Bond": "greninja-battle-bond",
   Indeedee: "indeedee-male",
   "Indeedee-F": "indeedee-female",
   Lycanroc: "lycanroc-midday",
@@ -43,6 +75,7 @@ const POKEAPI_SLUGS = {
   "Squawkabilly-Blue": "squawkabilly-blue-plumage",
   "Squawkabilly-White": "squawkabilly-white-plumage",
   "Squawkabilly-Yellow": "squawkabilly-yellow-plumage",
+  Tatsugiri: "tatsugiri-curly",
   "Tauros-Paldea-Aqua": "tauros-paldea-aqua-breed",
   "Tauros-Paldea-Blaze": "tauros-paldea-blaze-breed",
   "Tauros-Paldea-Combat": "tauros-paldea-combat-breed",
@@ -148,7 +181,8 @@ const baseStats = ({ baseStats: s }) => ({
 
 function displayName(species) {
   if (!species.forme) return species.name;
-  const forme = { F: "Female", M: "Male" }[species.forme] ?? species.forme.replaceAll("-", " ");
+  const forme =
+    { F: "Female", M: "Male", Bond: "Battle Bond" }[species.forme] ?? species.forme.replaceAll("-", " ");
   return `${species.baseSpecies} ${forme}`;
 }
 
@@ -160,14 +194,19 @@ function megaName(mega, base) {
 
 const isMega = (species) => /(^|-)Mega(-|$)/.test(species.forme);
 
-async function buildRegulation({ id, mod, data }, pokeapi) {
-  const dex = Dex.mod(mod, data);
+async function buildRegulation({ id, format: formatId }, pokeapi) {
+  const format = Dex.formats.get(formatId);
+  if (!format.exists) fail(`unknown Showdown format: ${formatId}`);
+  const dex = Dex.mod(format.mod);
+  const rules = Dex.formats.getRuleTable(format);
 
-  // Legal entries are the ones the regulation's format data lists. The dex alone
-  // also reports cosmetic forms (Vivillon patterns, Alcremie creams) as legal.
-  const listed = Object.entries(data.FormatsData)
+  // Legal entries are the ones the mod's format data lists, minus what the
+  // format bans. The dex alone also reports cosmetic forms (Vivillon patterns,
+  // Alcremie creams) as legal.
+  const listed = Object.entries(dex.data.FormatsData)
     .filter(([, f]) => !f.isNonstandard && f.tier !== "Illegal")
-    .map(([key]) => dex.species.get(key));
+    .map(([key]) => dex.species.get(key))
+    .filter((s) => !rules.isBannedSpecies(s));
   const variants = Object.entries(GENDER_VARIANTS)
     .filter(([, of]) => listed.some((s) => s.name === of))
     .map(([name]) => dex.species.get(name));
@@ -198,7 +237,7 @@ async function buildRegulation({ id, mod, data }, pokeapi) {
 
   const items = dex.items
     .all()
-    .filter((i) => i.exists && !i.isNonstandard)
+    .filter((i) => i.exists && !i.isNonstandard && !rules.isBanned(`item:${i.id}`))
     .map((i) => ({
       slug: knownSlug(pokeapi.item, i.name, "item"),
       name: i.name,
@@ -228,6 +267,12 @@ async function buildRegulation({ id, mod, data }, pokeapi) {
       },
     };
   });
+  // Megas of several forms that share a name (Tatsugiri) carry their form.
+  const shared = megas.filter(({ entry }) => megas.filter((m) => m.entry.name === entry.name).length > 1);
+  for (const { base, entry } of shared) {
+    const forme = dex.species.get(base).forme || dex.species.get(base).baseForme;
+    if (forme) entry.name = `${entry.name} ${forme}`;
+  }
   for (const { base, entry } of megas) {
     const owner = species.find((s) => s.showdownName === base) ?? fail(`no base species for ${entry.slug}`);
     owner.megas.push(entry);
@@ -238,8 +283,8 @@ async function buildRegulation({ id, mod, data }, pokeapi) {
     // Cosmetic and battle-only forms share the learnset of the form they come from.
     const parent = [s.changesFrom ?? s.baseSpecies].flat()[0];
     const learnset =
-      (await dex.learnsets.get(s.id))?.learnset ??
-      (await dex.learnsets.get(dex.species.get(parent).id))?.learnset;
+      dex.species.getLearnsetData(s.id)?.learnset ??
+      dex.species.getLearnsetData(dex.species.get(parent).id)?.learnset;
     const moves = Object.keys(learnset ?? {})
       .map((key) => dex.moves.get(key))
       .filter((m) => m.exists && !m.isNonstandard)
@@ -263,6 +308,17 @@ function removedMoves(regulation, others) {
   return removed;
 }
 
+/** Showdown keeps a mod's text overrides under the mod's (or a parent mod's) name. */
+function shortDesc(dex, move) {
+  const text = TEXT.Moves[move.id] ?? {};
+  const mods = [];
+  for (let d = dex; d && d.currentMod !== "base"; d = d.parentMod ? Dex.mod(d.parentMod) : null) {
+    mods.push(d.currentMod);
+  }
+  for (const mod of mods) if (text[mod]?.shortDesc) return text[mod].shortDesc;
+  return text.shortDesc ?? text.desc;
+}
+
 function moveList(dex, slugs) {
   const bySlug = new Map(dex.moves.all().map((m) => [slugify(m.name), m]));
   return [...slugs].sort().map((slug) => {
@@ -277,7 +333,7 @@ function moveList(dex, slugs) {
       accuracy: m.accuracy === true ? "never-miss" : m.accuracy,
       priority: m.priority,
       pp: championsPP(m),
-      shortDesc: m.shortDesc || fail(`no description: ${slug}`),
+      shortDesc: shortDesc(dex, m) || fail(`no description: ${slug}`),
     };
   });
 }

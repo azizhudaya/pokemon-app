@@ -54,6 +54,8 @@ export interface TeamTemplate {
   description?: string;
   archetype?: string;
   gameMode?: GameMode;
+  /** Champions only: the regulation set the team was built for, e.g. `m-c`. */
+  regulation?: string;
   sourceUrl?: string;
   strategyNote?: string;
   slots: TeamSlot[];

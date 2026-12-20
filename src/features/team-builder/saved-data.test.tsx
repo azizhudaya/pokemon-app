@@ -4,7 +4,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { slot } from "@/data/templates";
 import { CHAMPIONS_TEMPLATES } from "@/data/templates/champions-templates";
-import { useChampionsTeamStore } from "@/store/team-store";
+import { championsTeamStore } from "@/store/team-store";
 import { useUiStore } from "@/store/ui-store";
 import { loadTestRegulation } from "@/test-utils/regulation";
 import { renderApp } from "@/test-utils/render";
@@ -12,11 +12,11 @@ import { TeamBuilder } from "./team-builder";
 
 beforeAll(() => loadTestRegulation());
 beforeEach(() => {
-  useChampionsTeamStore.getState().clearTeam();
+  championsTeamStore("m-c").getState().clearTeam();
   useUiStore.setState({ editingSlot: null, rosterView: "moves" });
 });
 
-const store = () => useChampionsTeamStore.getState();
+const store = () => championsTeamStore("m-c").getState();
 const card = (name: string) => screen.getByRole("article", { name });
 
 const electivire = slot({
