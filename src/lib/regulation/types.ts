@@ -65,4 +65,6 @@ export interface RegulationData {
   removedMoves: Record<string, string[]>;
   items: RegulationItem[];
   moves: RegulationMove[];
+  /** Ability slug → one-line description (Showdown's shortDesc). */
+  abilities: Record<string, string>;
 }

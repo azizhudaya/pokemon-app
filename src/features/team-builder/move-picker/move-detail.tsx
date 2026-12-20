@@ -26,7 +26,7 @@ export function MoveDetail({ move, removed, regulation }: MoveDetailProps) {
     <div
       aria-hidden
       data-testid="move-footer"
-      className="shrink-0 border-t border-hairline bg-[#fbfbfd] px-4 py-2.5"
+      className="shrink-0 border-t border-hairline bg-panel-elev px-4 py-2.5"
     >
       <div className="flex items-center gap-2">
         <TypeIcon type={move.type} size={18} />

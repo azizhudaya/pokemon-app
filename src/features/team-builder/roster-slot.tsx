@@ -121,7 +121,7 @@ export function RosterSlot({ index }: RosterSlotProps) {
               <AbilitySelect
                 value={slot.ability}
                 abilities={species.abilities}
-                megaAbility={megaForm?.abilityName}
+                megaAbility={megaForm ? { slug: megaForm.ability, name: megaForm.abilityName } : undefined}
                 onChange={(next) => setAbility(index, next)}
               />
               <ItemSelect

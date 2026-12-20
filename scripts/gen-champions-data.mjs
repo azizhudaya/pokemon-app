@@ -338,6 +338,20 @@ function moveList(dex, slugs) {
   });
 }
 
+/** Ability slug → one-line description, for every ability a species or Mega can have. */
+function abilityDescriptions(dex, species) {
+  const named = species.flatMap((s) => [...s.abilities, ...s.megas.map((m) => m.ability)]);
+  const bySlug = new Map(named.map((a) => [a.slug, a.name]));
+  return Object.fromEntries(
+    [...bySlug]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([slug, name]) => {
+        const ability = dex.abilities.get(name);
+        return [slug, ability.shortDesc || ability.desc || fail(`no description: ${name}`)];
+      }),
+  );
+}
+
 // One record per line: readable diffs when a regulation changes, small on the wire.
 const lines = (values) => `[\n${values.map((v) => JSON.stringify(v)).join(",\n")}\n]`;
 const record = (value) =>
@@ -358,11 +372,13 @@ for (const regulation of built) {
   const removed = removedMoves(regulation, built.filter((o) => o !== regulation));
   const used = new Set([...Object.values(learnsets), ...Object.values(removed)].flat());
   const moves = moveList(dex, used);
+  const abilities = abilityDescriptions(dex, species);
 
   writeFileSync(
     new URL(`reg-${id}.json`, OUT_DIR),
     `{\n"regulationId":${JSON.stringify(id)},\n"species":${lines(species)},\n` +
-      `"learnsets":${record(learnsets)},\n"removedMoves":${record(removed)},\n"items":${lines(items)}\n}\n`,
+      `"learnsets":${record(learnsets)},\n"removedMoves":${record(removed)},\n"items":${lines(items)},\n` +
+      `"abilities":${record(abilities)}\n}\n`,
   );
   writeFileSync(new URL(`moves-${id}.json`, OUT_DIR), `${lines(moves)}\n`);
 

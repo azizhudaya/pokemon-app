@@ -7,18 +7,20 @@ import { useUiStore } from "@/store/ui-store";
 import { useRegulationChoice } from "@/lib/regulation/use-regulation-data";
 import { ENABLE_SV } from "@/lib/feature-flags";
 import { useGameMode } from "@/store/game-mode-context";
+import { Segmented } from "@/components/ui/segmented";
+import { ThemeSwitch } from "./theme-switch";
 
 function GameSwitch() {
   const isSv = usePathname()?.startsWith("/scarlet-violet") ?? false;
   return (
-    <nav aria-label="Game" className="seg">
+    <Segmented as="nav" aria-label="Game">
       <Link href="/champions" aria-current={isSv ? undefined : "page"}>
         Champions
       </Link>
       <Link href="/scarlet-violet" aria-current={isSv ? "page" : undefined}>
         Scarlet &amp; Violet
       </Link>
-    </nav>
+    </Segmented>
   );
 }
 
@@ -37,7 +39,7 @@ function RegulationSwitch() {
     ) : null;
   }
   return (
-    <div role="group" aria-label="Regulation set" className="seg">
+    <Segmented role="group" aria-label="Regulation set">
       {options.map((regulation) => (
         <button
           key={regulation.id}
@@ -49,7 +51,7 @@ function RegulationSwitch() {
           {regulation.label.replace(/^Reg /, "")}
         </button>
       ))}
-    </div>
+    </Segmented>
   );
 }
 
@@ -72,16 +74,19 @@ export function AppHeader() {
 
         {ENABLE_SV ? <GameSwitch /> : null}
 
-        <button
-          type="button"
-          onClick={toggleAnalyticsHidden}
-          aria-pressed={!analyticsHidden}
-          aria-label={toggleLabel}
-          title={toggleLabel}
-          className="hidden size-9 items-center justify-center rounded-full border border-hairline text-fg-dim transition-colors hover:border-fg hover:text-fg lg:inline-flex"
-        >
-          <ToggleIcon size={16} strokeWidth={1.75} />
-        </button>
+        <div className="flex items-center gap-2">
+          <ThemeSwitch />
+          <button
+            type="button"
+            onClick={toggleAnalyticsHidden}
+            aria-pressed={!analyticsHidden}
+            aria-label={toggleLabel}
+            title={toggleLabel}
+            className="hidden size-9 items-center justify-center rounded-full border border-hairline text-fg-dim transition-colors hover:border-fg hover:text-fg lg:inline-flex"
+          >
+            <ToggleIcon size={16} strokeWidth={1.75} />
+          </button>
+        </div>
       </div>
     </header>
   );

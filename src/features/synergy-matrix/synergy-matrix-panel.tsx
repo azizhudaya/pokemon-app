@@ -75,7 +75,7 @@ function MatrixRow({
 
   return (
     <tr className={`border-t border-hairline ${isMajorWeak ? "bg-alert/5" : ""}`}>
-      <th scope="row" className={`sticky left-0 z-10 py-1.5 pl-4 pr-1.5 text-left font-normal sm:pl-5 sm:pr-2 ${isMajorWeak ? "bg-[color-mix(in_srgb,var(--alert)_5%,white)]" : "bg-panel"}`}>
+      <th scope="row" className={`sticky left-0 z-10 py-1.5 pl-4 pr-1.5 text-left font-normal sm:pl-5 sm:pr-2 ${isMajorWeak ? "bg-[color-mix(in_srgb,var(--alert)_5%,var(--surface))]" : "bg-panel"}`}>
         <TypeBadge type={column.attackingType} size="xs" variant="outline" />
       </th>
       <Cell value={column.immuneCount} tone="good" />

@@ -1,6 +1,6 @@
 # CI/CD for vgc-web (app.afhs.my.id/vgc/).
 #
-#   PR / push  → test (tsc, lint, jest)
+#   PR / push  → checks, in parallel: typecheck (tsc), lint, test (jest), build
 #   push main  → build linux/amd64 image → ghcr.io/azizhudaya/vgc-web:<sha>
 #              → deploy to the VPS through a key that can only run
 #                /srv/vgc/vps-deploy.sh (see deploy/README.md) → smoke test
@@ -27,7 +27,8 @@ env:
   IMAGE: ghcr.io/azizhudaya/vgc-web
 
 jobs:
-  test:
+  # Four independent checks, so a pull request shows which one failed.
+  typecheck:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -37,11 +38,46 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx tsc --noEmit
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
       - run: npm run lint
-      - run: npx jest --ci
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test -- --ci
+
+  # Catches a broken production build before it reaches main. The Docker build
+  # below runs the same command with NEXT_BASE_PATH=/vgc.
+  build:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
 
   image:
-    needs: test
+    needs: [typecheck, lint, test, build]
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:

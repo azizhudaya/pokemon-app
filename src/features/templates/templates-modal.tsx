@@ -71,7 +71,7 @@ export function TemplatesModal({ open, onClose }: TemplatesModalProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="templates-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-fg/25 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
@@ -128,7 +128,7 @@ export function TemplatesModal({ open, onClose }: TemplatesModalProps) {
           role="alertdialog"
           aria-modal="true"
           aria-labelledby="overwrite-title"
-          className="fixed inset-0 z-60 flex items-center justify-center bg-fg/25 p-4"
+          className="fixed inset-0 z-60 flex items-center justify-center bg-scrim p-4"
           onClick={() => setPendingTemplate(null)}
         >
           <div

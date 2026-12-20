@@ -54,6 +54,43 @@ describe("ability field", () => {
   });
 });
 
+describe("ability description", () => {
+  const description = () => screen.queryByTestId("ability-description");
+
+  it("explains the chosen ability and follows a new choice", () => {
+    store().setSpecies(0, garchomp);
+    openSlot();
+    expect(description()).toHaveTextContent(
+      "If Sandstorm is active, this Pokemon's evasiveness is 1.25×; immunity to Sandstorm.",
+    );
+    fireEvent.focus(field("Ability"));
+    fireEvent.click(screen.getByRole("option", { name: /^Rough Skin/ }));
+    expect(description()).toHaveTextContent("Pokemon making contact with this Pokemon lose 1/8 of their max HP.");
+  });
+
+  it("describes each option in the list", () => {
+    store().setSpecies(0, garchomp);
+    openSlot();
+    expect(optionsOf("Ability")).toContain(
+      "Rough Skin (hidden)Pokemon making contact with this Pokemon lose 1/8 of their max HP.",
+    );
+  });
+
+  it("explains a fixed ability too", () => {
+    store().setSpecies(0, gholdengo);
+    openSlot();
+    expect(description()).toHaveTextContent("This Pokemon is immune to Status moves.");
+  });
+
+  it("explains the Mega's ability while Mega Evolved", async () => {
+    store().setSpecies(0, garchomp);
+    store().setItem(0, "garchompite");
+    openSlot();
+    await userEvent.click(screen.getByRole("button", { name: "Mega Evolve" }));
+    expect(description()).toHaveTextContent("This Pokemon's Ground/Rock/Steel attacks do 1.3× in Sandstorm");
+  });
+});
+
 describe("item field", () => {
   it("offers the regulation's items and only this species' stones", () => {
     store().setSpecies(0, charizard);

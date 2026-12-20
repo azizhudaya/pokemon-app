@@ -19,6 +19,20 @@ export interface SearchableSelectOption {
   label: string;
   group?: string;
   disabled?: boolean;
+  /** A second, quieter line under the label, e.g. what an ability does. */
+  hint?: string;
+}
+
+/** Label plus optional hint, as one option row shows it. */
+function OptionText({ option, query }: { option: SearchableSelectOption; query: string }) {
+  const label = <HighlightedText text={option.label} ranges={substringMatch(option.label, query).ranges} />;
+  if (!option.hint) return label;
+  return (
+    <span className="flex min-w-0 flex-col py-1">
+      <span>{label}</span>
+      <span className="text-caption font-normal leading-snug text-fg-muted">{option.hint}</span>
+    </span>
+  );
 }
 
 interface Props {
@@ -152,9 +166,7 @@ export function SearchableSelect({
             getKey={(opt) => opt.value || "empty"}
             isSelected={(opt) => opt.value === value}
             isDisabled={(opt) => Boolean(opt.disabled)}
-            renderOption={(opt) => (
-              <HighlightedText text={opt.label} ranges={substringMatch(opt.label, debouncedQuery).ranges} />
-            )}
+            renderOption={(opt) => <OptionText option={opt} query={debouncedQuery} />}
             onPick={(opt) => onChange(opt.value)}
             query={rawQuery}
             onQueryChange={setRawQuery}
@@ -233,7 +245,6 @@ export function SearchableSelect({
               <li className="px-3 py-2 text-sm text-fg-muted">{emptyMessage}</li>
             ) : (
               filteredOptions.map((opt, i) => {
-                const matchResult = substringMatch(opt.label, debouncedQuery);
                 const isHighlighted = i === highlightedIndex;
                 return (
                   <li
@@ -255,7 +266,7 @@ export function SearchableSelect({
                         : "text-fg-dim"
                     }`}
                   >
-                    <HighlightedText text={opt.label} ranges={matchResult.ranges} />
+                    <OptionText option={opt} query={debouncedQuery} />
                   </li>
                 );
               })

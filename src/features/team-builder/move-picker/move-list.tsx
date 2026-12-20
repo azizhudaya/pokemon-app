@@ -144,7 +144,7 @@ const MoveOption = memo(function MoveOption({
         aria-hidden
         className={`flex shrink-0 items-center justify-center border-[1.5px] ${
           compact ? "size-5 rounded-md" : "size-[18px] rounded-[5px]"
-        } ${selected ? "border-fg bg-fg text-panel" : "border-[#c7c7cc] bg-panel"}`}
+        } ${selected ? "border-fg bg-fg text-panel" : "border-hairline-strong bg-panel"}`}
       >
         {selected ? <Check size={compact ? 14 : 12} strokeWidth={3} /> : null}
       </span>

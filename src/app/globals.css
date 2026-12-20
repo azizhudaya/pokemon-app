@@ -55,7 +55,64 @@
   --type-steel: #74b0cb;
   --type-fairy: #e18ce1;
 
+  /* Modal backdrops, and the bar that sums up the analysis on phones. */
+  --scrim: rgba(29, 29, 31, 0.25);
+  --bar: #ffffff;
+  --on-bar: #1d1d1f;
+  /* Labels on a type-washed team card: darker than --mute for 4.5:1. */
+  --mute-on-wash: #4a4a4f;
+
   color-scheme: light;
+}
+
+/* ===================================================================
+   Dark theme: follows the system unless the visitor picked one
+   (data-theme on <html>, set before paint by the script in layout.tsx).
+   The two blocks are the same palette; CSS can't share it between a media
+   query and an attribute selector without light-dark(), which older iOS lacks.
+   =================================================================== */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --canvas: #0f0f11;
+    --surface: #1a1a1d;
+    --surface-sunk: #242428;
+    --surface-raise: #202024;
+    --line: #2c2c31;
+    --line-strong: #3f3f46;
+    --ink: #f2f2f4;
+    --ink-soft: #c9c9ce;
+    --mute: #9a9aa1;
+    --accent: #3ddc9f;
+    --warn: #f0b45a;
+    --alert: #ff6b7d;
+    --info: #5aa9ff;
+    --scrim: rgba(0, 0, 0, 0.6);
+    --bar: #2a2a2f;
+    --on-bar: #f2f2f4;
+    --mute-on-wash: #b4b4bb;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --canvas: #0f0f11;
+  --surface: #1a1a1d;
+  --surface-sunk: #242428;
+  --surface-raise: #202024;
+  --line: #2c2c31;
+  --line-strong: #3f3f46;
+  --ink: #f2f2f4;
+  --ink-soft: #c9c9ce;
+  --mute: #9a9aa1;
+  --accent: #3ddc9f;
+  --warn: #f0b45a;
+  --alert: #ff6b7d;
+  --info: #5aa9ff;
+  --scrim: rgba(0, 0, 0, 0.6);
+  --bar: #2a2a2f;
+  --on-bar: #f2f2f4;
+  --mute-on-wash: #b4b4bb;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -82,6 +139,9 @@
   --color-warn: var(--warn);
   --color-alert: var(--alert);
   --color-info: var(--info);
+  --color-scrim: var(--scrim);
+  --color-bar: var(--bar);
+  --color-on-bar: var(--on-bar);
 
   --color-type-normal: var(--type-normal);
   --color-type-fire: var(--type-fire);
@@ -259,6 +319,7 @@ body {
 
   /* Segmented control: rounded track, filled current option. */
   .seg {
+    position: relative;
     display: inline-flex;
     padding: 0.1875rem;
     border-radius: 9999px;
@@ -283,6 +344,33 @@ body {
   .seg > [aria-selected="true"] {
     background: var(--ink);
     color: var(--surface);
+  }
+  /* With <Segmented>, a sliding pill carries the fill instead of the option. */
+  .seg > .seg-pill {
+    position: absolute;
+    top: 0.1875rem;
+    bottom: 0.1875rem;
+    left: 0;
+    padding: 0;
+    background: var(--ink);
+    pointer-events: none;
+    transition:
+      transform 300ms var(--ease-apple),
+      width 300ms var(--ease-apple);
+  }
+  .seg[data-slide] > :not(.seg-pill) {
+    position: relative;
+    z-index: 1;
+  }
+  .seg[data-slide] > [aria-current="page"],
+  .seg[data-slide] > [aria-pressed="true"],
+  .seg[data-slide] > [aria-selected="true"] {
+    background: transparent;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .seg > .seg-pill {
+      transition: none;
+    }
   }
 
   /* Text fields and select triggers. */
@@ -406,8 +494,8 @@ body {
 
 .card-wash,
 .card-mega {
-  /* Darker grey keeps the labels readable (4.5:1) on the strongest tint. */
-  --mute: #4a4a4f;
+  /* Keeps the labels readable (4.5:1) on the strongest tint, in either theme. */
+  --mute: var(--mute-on-wash);
   --wash-1: radial-gradient(130% 120% at 0% 0%, color-mix(in srgb, var(--c1, var(--line)) 16.5%, transparent), transparent 70%);
   --wash-2: radial-gradient(110% 110% at 100% 0%, color-mix(in srgb, var(--c2, var(--line)) 12.75%, transparent), transparent 68%);
 }
