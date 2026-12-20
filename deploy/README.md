@@ -6,10 +6,10 @@ It's a static export served by unprivileged nginx (~3 MB RAM, 48 MB limit).
 **Releases go through CI/CD only.** Push to `main` and `.github/workflows/deploy.yml` runs:
 
 ```
-test (tsc · lint · jest) → image (linux/amd64 → ghcr.io/azizhudaya/vgc-web:<sha>) → deploy → smoke test
+checks (typecheck · lint · test · build) → image (linux/amd64 → ghcr.io/azizhudaya/vgc-web:<sha>) → deploy → smoke test
 ```
 
-Pull requests run `test` only. Never build on the VPS (a Next build peaks at 1–1.5 GB, shortlink
+Pull requests run the four checks only. Never build on the VPS (a Next build peaks at 1–1.5 GB, shortlink
 PRD CD-01), and never ship images or compose files to it by hand (global rule 2).
 
 | Piece | Where |
