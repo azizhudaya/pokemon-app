@@ -1,36 +1,86 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# VGC Analyzer
 
-## Getting Started
+A team builder and analyser for **Pokémon Champions** VGC doubles. Build a team of six, check it
+against the current regulation set, and see its weaknesses, coverage and speed at a glance.
 
-First, run the development server:
+Live at **https://app.afhs.my.id/vgc/**.
+
+## Features
+
+- **Champions regulations.** Reg M-D is the default, and M-C can be picked from the header (or opened
+  with `?reg=`). Species, moves, items, Mega Stones and abilities follow each regulation's legality, and
+  each regulation keeps its own team.
+- **Team builder.** Six cards that flip between moves and stats, plus a full editor per Pokémon: ability
+  (with a one-line description), item, moves, stat points and Mega Evolution.
+- **Analysis.** Shared weaknesses, move coverage, the synergy matrix, speed tiers and damage categories.
+  On desktop this is a side column; on phones it is a bar that opens as a bottom sheet.
+- **Templates.** Start from top teams of Reg M-C Regionals.
+- **Import and export.** Paste to or from Pokémon Showdown's teambuilder.
+- **Share.** The team is encoded into the URL and can be shortened into a link.
+- **Light and dark theme.** It follows the system until you pick one with the header toggle.
+
+Scarlet & Violet support is paused. Its code stays behind `ENABLE_SV` in `src/lib/feature-flags.ts`.
+
+## Getting started
+
+Requires Node 22.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev      # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Script | What it does |
+|---|---|
+| `npm run dev` | Development server |
+| `npm run build` | Static export into `out/` |
+| `npm test` | Jest unit and component tests |
+| `npm run lint` | ESLint |
+| `npx tsc --noEmit` | Type check |
+| `npm run gen:champions` | Regenerate the regulation datasets (see below) |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+> This repo uses **Next.js 16**, whose APIs and conventions differ from older versions. Read the guide in
+> `node_modules/next/dist/docs/` before changing framework code (see `AGENTS.md`).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Tech stack
 
-## Learn More
+Next.js 16 (App Router, static export), React 19, TypeScript, Tailwind CSS 4, Zustand for team and UI
+state, TanStack Query (cached in IndexedDB) for PokéAPI data, Zod, Recharts, and Jest with Testing Library.
 
-To learn more about Next.js, take a look at the following resources:
+## Project layout
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+src/
+  app/          routes (/champions, /scarlet-violet) and globals.css (theme tokens)
+  components/   layout (header, theme switch) and shared UI (segmented tabs, bottom sheet, selects)
+  features/     team-builder, analytics, synergy-matrix, speed-tier, moves-coverage,
+                weakness-alerts, templates, showdown-io, share, …
+  lib/          regulation data access, stat maths, type effectiveness, share codec, theme
+  store/        Zustand stores (team sheets, UI)
+  data/         generated Champions datasets and templates
+scripts/        dataset generator and the CSP header builder
+deploy/         nginx config and the VPS deploy script
+documents/      PRDs, RFCs and plans
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Regulation data
 
-## Deploy on Vercel
+The Champions datasets in `src/data/champions/` (`reg-m-*.json`, `moves-m-*.json`) are generated. Don't
+edit them by hand. `scripts/gen-champions-data.mjs` checks out Pokémon Showdown at a pinned commit and
+reads each regulation's format: its mod for stats, learnsets and items, its rule table for bans.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- **Showdown updated Champions:** bump `SHOWDOWN_COMMIT` and run `npm run gen:champions`.
+- **A new regulation:** add its format to `REGULATIONS` in the script and to
+  `src/data/champions/regulations.ts`, then rerun.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Deployment
+
+Releases go through CI/CD only: merge to `main` and `.github/workflows/deploy.yml` runs
+
+```
+checks (typecheck · lint · test · build) → Docker image → ghcr.io → deploy to the VPS → smoke test
+```
+
+Pull requests run the four checks only, in parallel. The site is a static export served by unprivileged nginx under
+`/vgc/`. Never build on the VPS or deploy by hand. See [`deploy/README.md`](deploy/README.md) for the
+server setup.
