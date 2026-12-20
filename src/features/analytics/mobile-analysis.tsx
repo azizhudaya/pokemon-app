@@ -117,20 +117,20 @@ function MobileAnalysisBar() {
         aria-expanded={open}
         aria-label={`Open analysis, ${weakness.spoken}, ${coverage.spoken}`}
         hidden={typing && !open}
-        className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-10 touch-none mx-auto flex min-h-14 max-w-[640px] cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-bar px-4 py-2.5 text-left text-sm text-on-bar shadow-[0_8px_24px_rgba(0,0,0,0.18)]"
+        className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-10 touch-none mx-auto flex h-11 max-w-[640px] cursor-pointer items-center gap-2 rounded-full border border-hairline bg-bar pl-4 pr-3 text-left text-[13px] text-on-bar shadow-[0_4px_16px_rgba(0,0,0,0.12)]"
       >
-        <span className="font-semibold">Analysis</span>
+        <span className="shrink-0 font-semibold">Analysis</span>
         <span
-          className={`rounded-full px-2 py-0.5 text-caption font-semibold ${
-            alerting ? "bg-alert text-white" : "bg-on-bar/15 text-on-bar"
+          className={`min-w-0 truncate rounded-full px-2 py-0.5 text-[12px] font-medium ${
+            alerting ? "bg-alert text-white" : "bg-on-bar/10 text-on-bar"
           }`}
         >
           {weakness.short}
         </span>
-        <span className="text-on-bar/70">
+        <span className="shrink-0 whitespace-nowrap text-on-bar/60">
           <span className="mono">{coverage.short}</span> coverage
         </span>
-        <ChevronUp aria-hidden size={18} strokeWidth={2} className="ml-auto" />
+        <ChevronUp aria-hidden size={16} strokeWidth={2} className="ml-auto shrink-0" />
       </button>
 
       {open ? (

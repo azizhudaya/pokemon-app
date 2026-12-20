@@ -6,6 +6,7 @@ import { ReadOnlyField } from "@/components/ui/read-only-field";
 import { useRegulationLabel } from "@/features/pokemon-data/hooks";
 import { getAbilityDescription, notLegalAside } from "@/lib/regulation";
 import { useRegulationData } from "@/lib/regulation/use-regulation-data";
+import { useGameMode } from "@/store/game-mode-context";
 import { humanizeSlug } from "@/lib/pokeapi/display";
 import type { PokemonAbility } from "@/types/pokemon";
 
@@ -19,7 +20,10 @@ interface AbilitySelectProps {
 
 export function AbilitySelect({ value, abilities, onChange, megaAbility }: AbilitySelectProps) {
   const regulation = useRegulationLabel();
-  const { dex } = useRegulationData();
+  // Descriptions come from the Champions regulation; Scarlet/Violet has none.
+  const champions = useGameMode() === "champions";
+  const regulationDex = useRegulationData().dex;
+  const dex = champions ? regulationDex : undefined;
   const unknown = value !== null && !abilities.some((a) => a.name === value);
 
   const options = useMemo(

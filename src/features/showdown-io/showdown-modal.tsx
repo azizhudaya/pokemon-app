@@ -7,6 +7,7 @@ import { useRegulationData } from "@/lib/regulation/use-regulation-data";
 import { formatShowdownTeam } from "./formatter";
 import { parseShowdownTeam } from "./parser";
 import { CloseButton } from "@/components/ui/close-button";
+import { Segmented } from "@/components/ui/segmented";
 
 interface ShowdownModalProps {
   open: boolean;
@@ -88,7 +89,7 @@ export function ShowdownModal({ open, onClose }: ShowdownModalProps) {
         <header className="panel-header pt-5">
           <div className="flex flex-wrap items-center gap-3">
             <h2 className="label-strong">Pokémon Showdown</h2>
-            <div className="seg" role="tablist" aria-label="Direction">
+            <Segmented role="tablist" aria-label="Direction">
               {(["export", "import"] as Tab[]).map((option) => (
                 <button
                   key={option}
@@ -100,7 +101,7 @@ export function ShowdownModal({ open, onClose }: ShowdownModalProps) {
                   {option === "export" ? "Export" : "Import"}
                 </button>
               ))}
-            </div>
+            </Segmented>
           </div>
           <CloseButton onClick={onClose} />
         </header>

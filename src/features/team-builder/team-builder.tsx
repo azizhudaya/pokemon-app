@@ -14,10 +14,15 @@ import { useReconcileRoster } from "./use-reconcile-roster";
 import { RosterSlot } from "./roster-slot";
 import { TeamCard } from "./team-card";
 import { TeamWarning } from "./team-warning";
+import { TeamActionsMenu, type TeamAction } from "./team-actions-menu";
 import { useSlotDetails } from "./use-slot-details";
 import { TemplatesModal } from "@/features/templates/templates-modal";
 import { ShowdownModal } from "@/features/showdown-io/showdown-modal";
 import { ShareModal } from "@/features/share/share-modal";
+import { Segmented } from "@/components/ui/segmented";
+
+/** Hidden for now; flip to bring back the "only one can Mega Evolve" warning. */
+const SHOW_MEGA_STONE_WARNING = false;
 
 /**
  * Two modes on one page so the analysis column always stays in view:
@@ -61,44 +66,32 @@ export function TeamBuilder() {
     return () => window.removeEventListener("keydown", onKey);
   }, [editingSlot, setEditingSlot]);
 
+  const confirmClear = () => {
+    if (confirm("Remove every Pokémon from this team?")) {
+      clearTeam();
+      setEditingSlot(null);
+    }
+  };
+
+  // On phones the main button is Share (or the template picker while empty); the rest go in ⋯.
+  const menuActions: TeamAction[] = [
+    ...(filledCount > 0 ? [{ label: "Start from a template", onSelect: () => setTemplatesOpen(true) }] : []),
+    { label: "Import or export", onSelect: () => setShowdownOpen(true) },
+    ...(filledCount > 0 ? [{ label: "Clear team", onSelect: confirmClear, danger: true }] : []),
+  ];
+
   const gridClass = analyticsHidden
     ? "grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3"
     : "grid grid-cols-1 gap-2.5 md:grid-cols-2";
 
   return (
     <section aria-label="Team builder" className="flex flex-col gap-2.5">
-      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+      {/* The team's actions sit next to the card tabs, below. */}
+      <header>
         <h1 className="text-title font-semibold leading-tight tracking-title text-fg">Your team</h1>
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => setTemplatesOpen(true)} className="btn">
-            Start from a template
-          </button>
-          <button type="button" onClick={() => setShowdownOpen(true)} className="btn">
-            Import or export
-          </button>
-          {filledCount > 0 ? (
-            <button
-              type="button"
-              onClick={() => {
-                if (confirm("Remove every Pokémon from this team?")) {
-                  clearTeam();
-                  setEditingSlot(null);
-                }
-              }}
-              className="btn btn-danger"
-            >
-              Clear team
-            </button>
-          ) : null}
-          {filledCount > 0 ? (
-            <button type="button" onClick={() => setShareOpen(true)} className="btn btn-primary">
-              Share team
-            </button>
-          ) : null}
-        </div>
       </header>
 
-      {stoneHolders > 1 ? (
+      {SHOW_MEGA_STONE_WARNING && stoneHolders > 1 ? (
         <TeamWarning>
           Only one can Mega Evolve per battle. <span className="mono">{stoneHolders}</span> Pokémon on this
           team hold a Mega Stone.
@@ -110,15 +103,47 @@ export function TeamBuilder() {
       {editingSlot === null ? (
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="seg" role="tablist" aria-label="Card details">
+            <Segmented role="tablist" aria-label="Card details">
               <button type="button" role="tab" aria-selected={rosterView === "moves"} onClick={() => setRosterView("moves")}>
                 Moves &amp; more
               </button>
               <button type="button" role="tab" aria-selected={rosterView === "stats"} onClick={() => setRosterView("stats")}>
                 Stats
               </button>
+            </Segmented>
+            {/* Wider screens: every action, spelled out. */}
+            <div className="ml-auto hidden flex-wrap items-center gap-2 sm:flex">
+              <button type="button" onClick={() => setTemplatesOpen(true)} className="btn">
+                Start from a template
+              </button>
+              <button type="button" onClick={() => setShowdownOpen(true)} className="btn">
+                Import or export
+              </button>
+              {filledCount > 0 ? (
+                <button type="button" onClick={confirmClear} className="btn btn-danger">
+                  Clear team
+                </button>
+              ) : null}
+              {filledCount > 0 ? (
+                <button type="button" onClick={() => setShareOpen(true)} className="btn btn-primary">
+                  Share team
+                </button>
+              ) : null}
             </div>
-            <p className="text-caption text-fg-muted">
+            {/* Phones: one main action, the rest behind ⋯. */}
+            <div className="ml-auto flex items-center gap-2 sm:hidden">
+              {filledCount > 0 ? (
+                <button type="button" onClick={() => setShareOpen(true)} className="btn btn-primary">
+                  Share team
+                </button>
+              ) : (
+                <button type="button" onClick={() => setTemplatesOpen(true)} className="btn">
+                  Start from a template
+                </button>
+              )}
+              <TeamActionsMenu actions={menuActions} />
+            </div>
+            <p className="w-full text-caption text-fg-muted">
               <span className="mono">{filledCount}</span> of <span className="mono">{TEAM_SIZE}</span> Pokémon
               {" for "}
               {gameMode === "champions" ? "Pokémon Champions" : "Scarlet & Violet"}
