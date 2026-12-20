@@ -48,3 +48,37 @@ describe("team actions menu", () => {
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 });
+
+describe("team actions menu names and look", () => {
+  it("is named for team actions by default", async () => {
+    const { user, trigger } = setup();
+    await user.click(trigger);
+    expect(screen.getByRole("menu", { name: "Team actions" })).toBeInTheDocument();
+    expect(trigger).toHaveClass("btn");
+  });
+
+  it("takes its own button name, menu name and button look", async () => {
+    render(
+      <TeamActionsMenu
+        label="Options"
+        menuLabel="Pokémon options"
+        triggerClassName="big-target"
+        actions={[{ label: "Replace Pokémon", onSelect: () => {} }]}
+      />,
+    );
+    const trigger = screen.getByRole("button", { name: "Options" });
+    expect(trigger).toHaveClass("big-target");
+    expect(trigger).not.toHaveClass("btn");
+    expect(screen.queryByRole("button", { name: "More team actions" })).not.toBeInTheDocument();
+    await userEvent.click(trigger);
+    expect(screen.getByRole("menu", { name: "Pokémon options" })).toBeInTheDocument();
+  });
+
+  it("marks a danger action in the alert colour", async () => {
+    const { user, trigger } = setup();
+    await user.click(trigger);
+    expect(screen.getByRole("menuitem", { name: "Clear team" })).toHaveClass("text-alert");
+    expect(screen.getByRole("menuitem", { name: "Import or export" })).not.toHaveClass("text-alert");
+  });
+});
+

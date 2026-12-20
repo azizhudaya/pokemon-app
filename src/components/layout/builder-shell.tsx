@@ -1,6 +1,8 @@
 "use client";
 
+import { useRef } from "react";
 import { AppHeader } from "./app-header";
+import { EditorLayer } from "@/features/team-builder/edit-screen";
 import { ClientOnly } from "@/components/ui/client-only";
 import { TeamBuilder } from "@/features/team-builder/team-builder";
 import { AnalyticsColumn } from "@/features/analytics/analytics-column";
@@ -25,6 +27,8 @@ interface BuilderShellProps {
 
 export function BuilderShell({ gameMode }: BuilderShellProps) {
   const analyticsHidden = useUiStore((state) => state.analyticsHidden);
+  /** The team page; the editor slides over it and shifts it aside. */
+  const pageRef = useRef<HTMLDivElement>(null);
 
   const mainGridClass = analyticsHidden
     ? "flex-1 max-w-[1600px] w-full mx-auto px-4 md:px-6 py-6 lg:py-4 grid grid-cols-1 gap-6"
@@ -34,7 +38,7 @@ export function BuilderShell({ gameMode }: BuilderShellProps) {
     <GameModeProvider mode={gameMode}>
       <ResponsiveCollapseWatcher />
       {/* Bottom room so the phone analysis bar never covers the footer. */}
-      <div className="min-h-screen flex flex-col pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0">
+      <div ref={pageRef} className="min-h-screen flex flex-col pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0">
         <AppHeader />
         <main className={mainGridClass}>
           <ClientOnly
@@ -75,6 +79,10 @@ export function BuilderShell({ gameMode }: BuilderShellProps) {
           </div>
         </footer>
       </div>
+      {/* Outside the page, so the page's slide doesn't carry the editor with it. */}
+      <ClientOnly fallback={null}>
+        <EditorLayer underlayRef={pageRef} />
+      </ClientOnly>
     </GameModeProvider>
   );
 }

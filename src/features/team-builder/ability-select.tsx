@@ -44,12 +44,14 @@ export function AbilitySelect({ value, abilities, onChange, megaAbility }: Abili
   // No dropdown without a choice.
   const only = abilities.length === 1 && !unknown ? abilities[0] : undefined;
   const fixed = megaAbility ?? (only ? { slug: only.name, name: only.displayName } : undefined);
+  // Why a fixed ability can't be changed.
+  const fixedNote = megaAbility ? "Set by the Mega form" : "Its only ability";
   const description = getAbilityDescription(dex, fixed ? fixed.slug : value);
 
   return (
     <div className="flex flex-col gap-1.5">
       {fixed ? (
-        <ReadOnlyField label="Ability" value={fixed.name} />
+        <ReadOnlyField label="Ability" value={fixed.name} note={fixedNote} />
       ) : (
         <SearchableSelect
           label="Ability"

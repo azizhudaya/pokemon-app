@@ -8,6 +8,7 @@ import { championsTeamStore } from "@/store/team-store";
 import { useUiStore } from "@/store/ui-store";
 import { loadTestRegulation } from "@/test-utils/regulation";
 import { renderApp } from "@/test-utils/render";
+import { TestBuilder } from "@/test-utils/builder";
 import { TeamBuilder } from "./team-builder";
 
 beforeAll(() => loadTestRegulation());
@@ -69,39 +70,45 @@ describe("flags on the team card", () => {
 });
 
 describe("editing a flagged slot", () => {
-  const edit = (saved: typeof electivire) => {
+  const edit = async (saved: typeof electivire) => {
     store().loadTeam([saved]);
-    useUiStore.setState({ editingSlot: 0 });
-    renderApp(<TeamBuilder />);
+    renderApp(<TestBuilder />);
+    await userEvent.click(screen.getByRole("button", { name: /^Edit / }));
+    const editor = screen.getByRole("region", { name: /^Edit / });
+    return within(editor);
   };
 
-  it("explains an illegal Pokémon and shows the saved build", () => {
-    edit(electivire);
-    expect(screen.getByRole("status", { name: "Build problems" })).toHaveTextContent(
+  it("explains an illegal Pokémon and shows the saved build", async () => {
+    const editor = await edit(electivire);
+    expect(editor.getByRole("status", { name: "Build problems" })).toHaveTextContent(
       "Electivire isn't legal in Reg M-C",
     );
-    expect(screen.getByLabelText("Ability")).toHaveValue("Motor Drive");
-    expect(screen.getByLabelText("Item")).toHaveValue("Assault Vest");
-    expect(screen.getByLabelText("Moves")).toHaveValue("Wild Charge, Ice Punch, Earthquake, Cross Chop");
+    expect(editor.getByLabelText("Ability")).toHaveValue("Motor Drive");
+    expect(editor.getByLabelText("Item")).toHaveValue("Assault Vest");
+    expect(editor.getByLabelText("Moves")).toHaveValue("Wild Charge, Ice Punch, Earthquake, Cross Chop");
     expect(store().roster[0]).toEqual(electivire);
   });
 
-  it("lists what is wrong with a legal Pokémon's build", () => {
-    edit(incineroar);
-    const notice = screen.getByRole("status", { name: "Build problems" });
+  it("lists what is wrong with a legal Pokémon's build", async () => {
+    const editor = await edit(incineroar);
+    const notice = editor.getByRole("status", { name: "Build problems" });
     expect(notice).toHaveTextContent("Safety Goggles isn't available in Reg M-C");
     expect(notice).toHaveTextContent("Incineroar can't use Knock Off in Reg M-C");
     // The saved item stays visible in its field, not silently emptied.
-    expect(screen.getByRole("combobox", { name: "Item" })).toHaveValue(
+    expect(editor.getByRole("combobox", { name: "Item" })).toHaveValue(
       "Safety Goggles (not legal in Reg M-C)",
     );
     expect(store().roster[0]).toEqual(incineroar);
   });
 
-  it("replaces an illegal Pokémon only when the player says so", async () => {
-    edit(electivire);
-    await userEvent.click(screen.getByRole("button", { name: "Remove Pokémon" }));
+  it("removes an illegal Pokémon only when the player says so, from its card", async () => {
+    store().loadTeam([electivire]);
+    renderApp(<TestBuilder />);
+    jest.spyOn(window, "confirm").mockReturnValue(true);
+    await userEvent.click(screen.getByRole("button", { name: "More for Electivire" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Remove from team" }));
     expect(store().roster[0].speciesId).toBeNull();
+    jest.restoreAllMocks();
   });
 });
 

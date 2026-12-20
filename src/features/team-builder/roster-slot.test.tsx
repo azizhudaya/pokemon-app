@@ -33,11 +33,15 @@ function chooseItem(label: string) {
 }
 
 describe("ability field", () => {
-  it("is read-only for a species with one ability", () => {
+  it("is disabled, with the reason, for a species with one ability", () => {
     store().setSpecies(0, gholdengo);
     openSlot();
     expect(field("Ability")).toHaveValue("Good as Gold");
-    expect(field("Ability")).toHaveAttribute("readonly");
+    expect(field("Ability")).toBeDisabled();
+    expect(field("Ability")).toHaveAccessibleDescription("Its only ability");
+    // Disabled, but without the "not allowed" cursor.
+    expect(field("Ability")).toHaveClass("cursor-default");
+    expect(field("Ability")).not.toHaveClass("cursor-not-allowed");
     expect(screen.queryByRole("combobox", { name: "Ability" })).not.toBeInTheDocument();
     expect(slot().ability).toBe("good-as-gold");
   });
@@ -101,10 +105,12 @@ describe("item field", () => {
     store().setSpeciesAsMega(0, charizard, "charizardite-y");
     openSlot();
     expect(field("Item")).toHaveValue("Charizardite Y");
-    expect(field("Item")).toHaveAttribute("readonly");
+    expect(field("Item")).toBeDisabled();
+    expect(field("Item")).toHaveAccessibleDescription("Locked while Mega Evolved");
     expect(field("Ability")).toHaveValue("Drought");
-    expect(field("Ability")).toHaveAttribute("readonly");
-    expect(screen.getByRole("combobox", { name: "Pokémon search" })).toHaveValue("Mega Charizard Y");
+    expect(field("Ability")).toBeDisabled();
+    expect(field("Ability")).toHaveAccessibleDescription("Set by the Mega form");
+    expect(screen.getByRole("heading", { name: "Mega Charizard Y" })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Revert to base form" }));
     expect(slot()).toMatchObject({ item: "charizardite-y", megaEvolved: false });
@@ -219,15 +225,12 @@ describe("moves", () => {
   });
 });
 
-describe("picking a Mega", () => {
-  it("brings the stone and Mega Evolves", async () => {
+describe("identity", () => {
+  it("shows the Pokémon without a way to change or remove it", () => {
+    store().setSpecies(0, garchomp);
     openSlot();
-    const search = screen.getByRole("combobox", { name: "Pokémon search" });
-    fireEvent.focus(search);
-    fireEvent.change(search, { target: { value: "mega charizard x" } });
-    fireEvent.click(await screen.findByRole("option", { name: /Mega Charizard X/ }));
-    expect(slot()).toMatchObject({ speciesId: 6, item: "charizardite-x", megaEvolved: true });
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(slot().ability).toBe("blaze");
+    expect(screen.getByRole("heading", { name: "Garchomp" })).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Pokémon search" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Remove Pokémon|Change/ })).not.toBeInTheDocument();
   });
 });
