@@ -6,6 +6,7 @@ import { useUiStore } from "@/store/ui-store";
 import { loadTestRegulation } from "@/test-utils/regulation";
 import { renderApp } from "@/test-utils/render";
 import { TestBuilder } from "@/test-utils/builder";
+import { openEditor } from "./edit-screen";
 
 beforeAll(() => loadTestRegulation());
 beforeEach(() => {
@@ -152,5 +153,140 @@ describe("choosing a Pokémon from the card", () => {
     expect(editor()).not.toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
+});
+
+describe("replacing and deleting from the editor", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("replaces the Pokémon and stays in the editor", async () => {
+    const page = await openGarchomp();
+    await userEvent.click(within(page).getByRole("button", { name: "Options" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Replace Pokémon" }));
+    const dialog = screen.getByRole("dialog", { name: "Replace Garchomp" });
+    fireEvent.change(within(dialog).getByRole("combobox"), { target: { value: "gholdengo" } });
+    fireEvent.click(await within(dialog).findByRole("option", { name: /Gholdengo/ }));
+    expect(store().roster[0]).toMatchObject({ speciesId: 1000 });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Edit Gholdengo" })).toBeInTheDocument();
+  });
+
+  it("deletes the Pokémon and goes back to the team", async () => {
+    const page = await openGarchomp();
+    jest.spyOn(window, "confirm").mockReturnValue(true);
+    await userEvent.click(within(page).getByRole("button", { name: "Options" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Delete Pokémon" }));
+    expect(store().roster[0].speciesId).toBeNull();
+    await waitFor(() => expect(editor()).not.toBeInTheDocument());
+    expect(teamPage()).not.toHaveAttribute("inert");
+  });
+
+  it("opens a menu of options instead of loose buttons", async () => {
+    const page = await openGarchomp();
+    expect(within(page).queryByRole("button", { name: /^(Replace|Delete) Pokémon$/ })).not.toBeInTheDocument();
+    await userEvent.click(within(page).getByRole("button", { name: "Options" }));
+    expect(screen.getByRole("menu", { name: "Pokémon options" })).toBeInTheDocument();
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+      "Replace Pokémon",
+      "Delete Pokémon",
+    ]);
+    // Escape closes the menu only, not the editor.
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    expect(editor()).toBeInTheDocument();
+  });
+
+  it("keeps the Pokémon when the confirmation is declined", async () => {
+    const page = await openGarchomp();
+    jest.spyOn(window, "confirm").mockReturnValue(false);
+    await userEvent.click(within(page).getByRole("button", { name: "Options" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Delete Pokémon" }));
+    expect(store().roster[0].speciesId).toBe(445);
+    expect(editor()).toBeInTheDocument();
+  });
+});
+
+describe("history", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("undoes its own history entry once when Back is pressed", async () => {
+    const page = await openGarchomp();
+    const back = jest.spyOn(window.history, "back");
+    await userEvent.click(within(page).getByRole("button", { name: "Team" }));
+    expect(back).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(editor()).not.toBeInTheDocument());
+  });
+
+  it("doesn't add a second entry when another slot is opened from the editor", async () => {
+    await openGarchomp();
+    const length = window.history.length;
+    act(() => openEditor(1));
+    expect(window.history.length).toBe(length);
+  });
+
+  it("has nothing to undo when the browser already went back", async () => {
+    await openGarchomp();
+    window.history.replaceState(null, "");
+    const back = jest.spyOn(window.history, "back");
+    await userEvent.keyboard("{Escape}");
+    expect(back).not.toHaveBeenCalled();
+    await waitFor(() => expect(editor()).not.toBeInTheDocument());
+  });
+});
+
+describe("focus and keys", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("gives focus back to the card that opened it", async () => {
+    const page = await openGarchomp();
+    const opener = screen.getByRole("button", { name: "Edit Garchomp", hidden: true });
+    await userEvent.click(within(page).getByRole("button", { name: "Team" }));
+    await waitFor(() => expect(editor()).not.toBeInTheDocument());
+    expect(opener).toHaveFocus();
+  });
+
+  it("lets Escape close an open picker without closing the editor", async () => {
+    const page = await openGarchomp();
+    await userEvent.click(within(page).getByRole("button", { name: "Options" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Replace Pokémon" }));
+    expect(screen.getByRole("dialog", { name: "Replace Garchomp" })).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(editor()).toBeInTheDocument();
+    expect(store().roster[0].speciesId).toBe(445);
+  });
+
+  it("locks page scrolling while open and frees it after", async () => {
+    const page = await openGarchomp();
+    expect(document.body.style.overflow).toBe("hidden");
+    await userEvent.click(within(page).getByRole("button", { name: "Team" }));
+    await waitFor(() => expect(editor()).not.toBeInTheDocument());
+    expect(document.body.style.overflow).toBe("");
+  });
+});
+
+describe("reduced motion", () => {
+  const original = window.matchMedia;
+  beforeEach(() => {
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes("prefers-reduced-motion"),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })) as unknown as typeof window.matchMedia;
+  });
+  afterEach(() => {
+    window.matchMedia = original;
+  });
+
+  it("opens in place, with no parked off-screen position to slide from", async () => {
+    const page = await openGarchomp();
+    expect(page.style.transform).toBe("");
+  });
+
+  it("closes at once instead of waiting for a slide", async () => {
+    const page = await openGarchomp();
+    await userEvent.click(within(page).getByRole("button", { name: "Team" }));
+    expect(editor()).not.toBeInTheDocument();
   });
 });

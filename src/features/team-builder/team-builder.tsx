@@ -11,9 +11,8 @@ import { useReconcileRoster } from "./use-reconcile-roster";
 import { TeamCard } from "./team-card";
 import { TeamWarning } from "./team-warning";
 import { TeamActionsMenu, type TeamAction } from "./team-actions-menu";
-import { useSlotDetails } from "./use-slot-details";
 import { openEditor } from "./edit-screen";
-import { PokemonPickerDialog, type PickedPokemon } from "./pokemon-picker";
+import { SlotPicker } from "./slot-picker";
 import { TemplatesModal } from "@/features/templates/templates-modal";
 import { ShowdownModal } from "@/features/showdown-io/showdown-modal";
 import { ShareModal } from "@/features/share/share-modal";
@@ -136,42 +135,12 @@ export function TeamBuilder() {
         ))}
       </div>
 
-      {choosing !== null ? <SlotPicker index={choosing} onDone={() => setChoosing(null)} /> : null}
+      {choosing !== null ? (
+        <SlotPicker index={choosing} onDone={() => setChoosing(null)} onPicked={() => openEditor(choosing)} />
+      ) : null}
       <TemplatesModal open={templatesOpen} onClose={() => setTemplatesOpen(false)} />
       <ShowdownModal open={showdownOpen} onClose={() => setShowdownOpen(false)} />
       <ShareModal open={shareOpen} onClose={() => setShareOpen(false)} />
     </section>
-  );
-}
-
-/** Fills or replaces one slot's Pokémon, then opens its editor. */
-function SlotPicker({ index, onDone }: { index: number; onDone: () => void }) {
-  const { slot, displayName, megaForm } = useSlotDetails(index);
-  const setSpecies = useTeamStore((state) => state.setSpecies);
-  const setSpeciesAsMega = useTeamStore((state) => state.setSpeciesAsMega);
-
-  const current: PickedPokemon | null =
-    slot.speciesId !== null && slot.speciesName !== null
-      ? { id: slot.speciesId, name: slot.speciesName, megaStone: megaForm?.megaStoneId }
-      : null;
-
-  const pick = (picked: PickedPokemon) => {
-    // The same Pokémon again keeps its build.
-    const same = current !== null && current.id === picked.id && current.megaStone === picked.megaStone;
-    if (!same) {
-      if (picked.megaStone) setSpeciesAsMega(index, picked, picked.megaStone);
-      else setSpecies(index, picked);
-    }
-    onDone();
-    openEditor(index);
-  };
-
-  return (
-    <PokemonPickerDialog
-      title={current ? `Replace ${displayName}` : "Add a Pokémon"}
-      current={current}
-      onPick={pick}
-      onClose={onDone}
-    />
   );
 }

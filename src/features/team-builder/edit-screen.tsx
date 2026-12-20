@@ -1,8 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, type PointerEvent, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type RefObject } from "react";
 import { ChevronLeft } from "lucide-react";
+import { useTeamStore } from "@/store/team-store";
 import { useUiStore } from "@/store/ui-store";
+import { SlotPicker } from "./slot-picker";
+import { TeamActionsMenu } from "./team-actions-menu";
 import { RosterSlot } from "./roster-slot";
 import { useSlotDetails } from "./use-slot-details";
 
@@ -66,6 +69,8 @@ export function EditorLayer({ underlayRef }: { underlayRef: RefObject<HTMLElemen
 function EditScreen({ index, underlayRef }: { index: number; underlayRef: RefObject<HTMLElement | null> }) {
   const { displayName, slot } = useSlotDetails(index);
   const setEditingSlot = useUiStore((state) => state.setEditingSlot);
+  const clearSlot = useTeamStore((state) => state.clearSlot);
+  const [replacing, setReplacing] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const dimRef = useRef<HTMLDivElement>(null);
   const closing = useRef(false);
@@ -242,7 +247,24 @@ function EditScreen({ index, underlayRef }: { index: number; underlayRef: RefObj
               Team
             </button>
             <h1 className="truncate text-center text-[17px] font-semibold text-fg">{displayName}</h1>
-            <span aria-hidden />
+            <div className="flex items-center justify-end">
+              <TeamActionsMenu
+                label="Options"
+                menuLabel="Pokémon options"
+                triggerClassName="flex size-11 cursor-pointer items-center justify-center rounded-xl text-accent transition-opacity active:opacity-50"
+                actions={[
+                  { label: "Replace Pokémon", onSelect: () => setReplacing(true) },
+                  {
+                    label: "Delete Pokémon",
+                    danger: true,
+                    // Emptying the slot closes this editor (see below).
+                    onSelect: () => {
+                      if (confirm(`Remove ${displayName} from this team?`)) clearSlot(index);
+                    },
+                  },
+                ]}
+              />
+            </div>
           </div>
         </header>
         <div className="mx-auto max-w-3xl px-4 py-5 pb-[calc(2rem+env(safe-area-inset-bottom))] md:px-6">
@@ -251,6 +273,8 @@ function EditScreen({ index, underlayRef }: { index: number; underlayRef: RefObj
         {/* The swipe-back strip along the left edge, for touch. */}
         <div aria-hidden className="fixed top-0 bottom-0 left-0 z-40 w-5 touch-none" {...swipe} />
       </div>
+      {/* A sibling of the panel: the panel's slide transform would trap a fixed dialog. */}
+      {replacing ? <SlotPicker index={index} onDone={() => setReplacing(false)} /> : null}
     </>
   );
 }

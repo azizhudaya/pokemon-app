@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useCallback, useId, useMemo, useRef, useState } from "react";
+import { CircleCheck } from "lucide-react";
 import {
   usePickerEntries,
   useRegulationLabel,
@@ -24,12 +25,37 @@ interface PokemonPickerDialogProps {
   title: string;
   /** The slot's Pokémon now, marked in the list. */
   current: PickedPokemon | null;
+  /**
+   * Pokédex numbers already on the team in other slots. Those rows stay in the
+   * list but can't be picked: a team can't hold the same species twice.
+   */
+  taken?: ReadonlySet<number>;
   onPick: (picked: PickedPokemon) => void;
   onClose: () => void;
 }
 
 const keyOf = (value: PickedPokemon | null) =>
   value ? (value.megaStone ? `${value.id}:${value.megaStone}` : String(value.id)) : null;
+
+/** Why a row can't be picked: the team already has it. */
+const TAKEN_NOTE = "Already on your team";
+
+/**
+ * An icon for a row the team already has. The reason is a tooltip that shows
+ * when the row is hovered (a `group/row` ancestor), or the icon itself where
+ * there is no such row. It stays in the page at all times, so screen readers
+ * read it.
+ */
+function TakenMark() {
+  return (
+    <span className="group/mark relative flex shrink-0 items-center text-fg-muted">
+      <CircleCheck size={15} strokeWidth={2} aria-hidden />
+      <span className="pointer-events-none absolute top-1/2 right-full z-10 mr-2 -translate-y-1/2 rounded-md bg-fg px-2 py-1 text-caption font-medium whitespace-nowrap text-canvas opacity-0 shadow-md transition-opacity duration-150 group-hover/mark:opacity-100 group-hover/row:opacity-100 motion-reduce:transition-none">
+        {TAKEN_NOTE}
+      </span>
+    </span>
+  );
+}
 
 const toPicked = ({ id, name, megaStone }: PickerEntry): PickedPokemon => ({
   id,
@@ -63,9 +89,10 @@ export function PokemonPickerDialog(props: PokemonPickerDialogProps) {
   return phone ? <PickerSheet {...props} /> : <PickerModal {...props} />;
 }
 
-function PickerSheet({ title, current, onPick, onClose }: PokemonPickerDialogProps) {
+function PickerSheet({ title, current, taken, onPick, onClose }: PokemonPickerDialogProps) {
   const search = usePokemonSearch(150);
   const selectedKey = keyOf(current);
+  const isTaken = (entry: PickerEntry) => taken?.has(entry.dexNo) ?? false;
   return (
     <SelectSheet
       label={title}
@@ -73,9 +100,11 @@ function PickerSheet({ title, current, onPick, onClose }: PokemonPickerDialogPro
       totalCount={search.entries.length}
       getKey={(entry) => entry.key}
       isSelected={(entry) => entry.key === selectedKey}
+      isDisabled={isTaken}
       renderOption={(entry) => (
         <>
           <span className="min-w-0 flex-1 truncate">{entry.displayName}</span>
+          {isTaken(entry) ? <TakenMark /> : null}
           <span className="mono text-caption text-fg-muted">#{entry.dexNo}</span>
         </>
       )}
@@ -88,7 +117,7 @@ function PickerSheet({ title, current, onPick, onClose }: PokemonPickerDialogPro
   );
 }
 
-function PickerModal({ title, current, onPick, onClose }: PokemonPickerDialogProps) {
+function PickerModal({ title, current, taken, onPick, onClose }: PokemonPickerDialogProps) {
   const search = usePokemonSearch(150);
   const { results } = search;
   const selectedKey = keyOf(current);
@@ -111,7 +140,13 @@ function PickerModal({ title, current, onPick, onClose }: PokemonPickerDialogPro
     document.getElementById(`${listboxId}-opt-${next}`)?.scrollIntoView({ block: "nearest" });
   };
 
-  const pick = useCallback((entry: PickerEntry) => onPick(toPicked(entry)), [onPick]);
+  const isTaken = useCallback((entry: PickerEntry) => taken?.has(entry.dexNo) ?? false, [taken]);
+  const pick = useCallback(
+    (entry: PickerEntry) => {
+      if (!isTaken(entry)) onPick(toPicked(entry));
+    },
+    [isTaken, onPick],
+  );
 
   const onKey = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "ArrowDown") {
@@ -194,6 +229,7 @@ function PickerModal({ title, current, onPick, onClose }: PokemonPickerDialogPro
               entry={entry}
               active={i === activeIndex}
               current={entry.key === selectedKey}
+              taken={isTaken(entry)}
               onPick={pick}
               onHover={setActiveIndex}
             />
@@ -210,6 +246,8 @@ interface PickerOptionProps {
   entry: PickerEntry;
   active: boolean;
   current: boolean;
+  /** The team already has this Pokémon: shown, not pickable. */
+  taken: boolean;
   onPick: (entry: PickerEntry) => void;
   onHover: (index: number) => void;
 }
@@ -222,6 +260,7 @@ const PickerOption = memo(function PickerOption({
   entry,
   active,
   current,
+  taken,
   onPick,
   onHover,
 }: PickerOptionProps) {
@@ -231,17 +270,21 @@ const PickerOption = memo(function PickerOption({
       role="option"
       aria-selected={active}
       aria-current={current || undefined}
+      aria-disabled={taken || undefined}
       onClick={() => onPick(entry)}
       onMouseEnter={() => onHover(index)}
-      className={`flex cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-sm ${
-        active ? "bg-void text-fg" : current ? "text-accent" : "text-fg-dim"
-      }`}
+      className={`group/row flex items-center justify-between rounded-lg px-2.5 py-1.5 text-sm ${
+        taken ? "cursor-default text-fg-muted" : "cursor-pointer"
+      } ${active && !taken ? "bg-void text-fg" : current ? "text-accent" : taken ? "" : "text-fg-dim"}`}
     >
       <span>
         {entry.displayName}
         {current ? <span className="ml-2 text-caption text-fg-muted">Current</span> : null}
       </span>
-      <span className="mono text-caption text-fg-muted">#{entry.dexNo}</span>
+      <span className="flex items-center gap-2">
+        {taken ? <TakenMark /> : null}
+        <span className="mono text-caption text-fg-muted">#{entry.dexNo}</span>
+      </span>
     </li>
   );
 });

@@ -9,8 +9,23 @@ export interface TeamAction {
   danger?: boolean;
 }
 
-/** The ⋯ button that holds the team's secondary actions on phones. */
-export function TeamActionsMenu({ actions }: { actions: TeamAction[] }) {
+interface TeamActionsMenuProps {
+  actions: TeamAction[];
+  /** The ⋯ button's accessible name. */
+  label?: string;
+  /** The menu's accessible name. */
+  menuLabel?: string;
+  /** Replaces the button's look, e.g. for a larger touch target. */
+  triggerClassName?: string;
+}
+
+/** The ⋯ button that holds secondary actions: the team's on phones, a Pokémon's in its editor. */
+export function TeamActionsMenu({
+  actions,
+  label = "More team actions",
+  menuLabel = "Team actions",
+  triggerClassName = "btn size-8 px-0",
+}: TeamActionsMenuProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -57,12 +72,12 @@ export function TeamActionsMenu({ actions }: { actions: TeamAction[] }) {
       <button
         ref={triggerRef}
         type="button"
-        aria-label="More team actions"
+        aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((value) => !value)}
-        className="btn size-8 px-0"
+        className={triggerClassName}
       >
         <Ellipsis size={16} strokeWidth={2} aria-hidden />
       </button>
@@ -70,7 +85,7 @@ export function TeamActionsMenu({ actions }: { actions: TeamAction[] }) {
         <div
           id={menuId}
           role="menu"
-          aria-label="Team actions"
+          aria-label={menuLabel}
           onKeyDown={onMenuKey}
           className="absolute right-0 top-full z-40 mt-1.5 flex min-w-52 flex-col rounded-2xl border border-hairline bg-panel p-1 shadow-[0_12px_32px_rgba(0,0,0,0.16)] animate-slide-up"
         >
